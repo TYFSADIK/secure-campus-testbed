@@ -1,0 +1,37 @@
+- name: State directories
+  ansible.builtin.file: {path: "{{ item }}", state: directory}
+  loop: [/var/lib/campus, /run/campus, /opt/campus/campus_ops]
+- name: Device software (shared door logic lives in campus_ops.rules)
+  ansible.builtin.copy: {src: "{{ repo_dir }}/services/{{ item.s }}", dest: "/opt/campus/{{ item.d }}", mode: "0755"}
+  loop:
+    - {s: devices/door_controller.py, d: door_controller.py}
+    - {s: devices/bms_sensor.py, d: bms_sensor.py}
+    - {s: campus-ops/campus_ops/__init__.py, d: campus_ops/__init__.py}
+    - {s: campus-ops/campus_ops/rules.py, d: campus_ops/rules.py}
+  notify: restart device
+- name: Device configuration
+  ansible.builtin.copy:
+    dest: /etc/campus/device.yaml
+    mode: "0600"
+    content: |
+      asset: {{ asset }}
+      type: {{ asset_type }}
+      campus_ops_url: {{ campus_ops_url }}
+      token: {{ (token_seed ~ ':device:' ~ asset) | hash('sha256') }}
+      syslog_server: {{ services.wazuh.address }}
+      reports: {{ reports | to_json }}
+      modbus: {{ (vlan_role == 'BMS') | lower }}
+      interval_s: 5
+      sync_s: 10
+  notify: restart device
+- name: Service
+  ansible.builtin.copy:
+    dest: /etc/supervisor/conf.d/device.conf
+    content: |
+      [program:device]
+      command=/opt/venv/bin/python /opt/campus/{{ 'door_controller.py' if asset_type == 'door' else 'bms_sensor.py' }} /etc/campus/device.yaml
+      autorestart=true
+      [program:device-web]
+      command=/usr/bin/python3 /opt/campus/listener.py --ports 443
+      autorestart=true
+  notify: supervisor update

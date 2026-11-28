@@ -4,7 +4,7 @@
 - name: Apply network
   ansible.builtin.command: /opt/campus/net.sh
   register: netrun
-  changed_when: "'changed' in netrun.stdout"
+  changed_when: netrun.stdout_lines | last == 'changed'
 - name: WireGuard
   ansible.builtin.template: {src: wg0.conf.j2, dest: /etc/wireguard/wg0.conf, mode: "0600"}
   register: wg

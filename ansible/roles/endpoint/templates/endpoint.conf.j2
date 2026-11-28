@@ -15,7 +15,7 @@ autorestart=true
 autostart={{ 'false' if auth == 'dot1x' else 'true' }}
 priority=30
 {% endif %}
-{% if inventory_hostname in groups['workstations'] or (static and inventory_hostname not in ['wazuh']) %}
+{% if inventory_hostname in groups["workstations"] or (static and inventory_hostname not in ["wazuh", "campus-ops", "db"]) %}
 [program:listener]
 command=/usr/bin/python3 /opt/campus/listener.py --ports 22
 autorestart=true

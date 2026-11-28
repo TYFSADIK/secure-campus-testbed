@@ -1,0 +1,16 @@
+- name: Backup store
+  ansible.builtin.copy: {src: "{{ repo_dir }}/services/campus-ops/backup_store.py", dest: /opt/campus/backup_store.py, mode: "0755"}
+  notify: restart backup-store
+- name: Certificate
+  ansible.builtin.copy: {src: "{{ repo_dir }}/.secrets/pki/{{ item }}", dest: "/etc/campus/{{ item }}", mode: "0600"}
+  loop: [backup.crt, backup.key]
+- name: Service
+  ansible.builtin.copy:
+    dest: /etc/supervisor/conf.d/backup-store.conf
+    mode: "0600"
+    content: |
+      [program:backup-store]
+      command=/usr/bin/python3 /opt/campus/backup_store.py
+      environment=CAMPUS_TOKEN_SEED="{{ token_seed }}",BACKUP_DIR="/srv/backups"
+      autorestart=true
+  notify: supervisor update

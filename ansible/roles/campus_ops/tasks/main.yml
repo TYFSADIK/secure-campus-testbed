@@ -1,0 +1,42 @@
+- name: Application
+  ansible.builtin.copy: {src: "{{ repo_dir }}/services/campus-ops/campus_ops/", dest: /opt/campus/campus_ops/}
+  notify: restart campus-ops
+- name: Restore script
+  ansible.builtin.copy: {src: "{{ repo_dir }}/services/campus-ops/restore.sh", dest: /opt/campus/restore.sh, mode: "0755"}
+- name: Model (rendered from campus.yaml)
+  ansible.builtin.copy: {src: "{{ build_dir }}/model.json", dest: /etc/campus/model.json}
+  notify: restart campus-ops
+- name: TLS
+  ansible.builtin.copy: {src: "{{ repo_dir }}/.secrets/pki/{{ item }}", dest: "/etc/campus/{{ item }}", mode: "0600"}
+  loop: [ca.crt, campus-ops.crt, campus-ops.key]
+  notify: restart campus-ops
+- name: Environment
+  ansible.builtin.copy:
+    dest: /etc/campus/campus-ops.env
+    mode: "0600"
+    content: |
+      CAMPUS_OPS_DSN=postgresql://campus_ops:{{ db_password }}@{{ services.db.address }}/campus_ops
+      CAMPUS_TOKEN_SEED={{ token_seed }}
+      CAMPUS_BACKUP_URL=https://{{ services['radius-2'].address }}:8443
+      CAMPUS_BACKUP_EVERY_S=120
+      CAMPUS_OFFLINE_AFTER_S=30
+  notify: restart campus-ops
+- name: Service
+  ansible.builtin.copy:
+    dest: /etc/supervisor/conf.d/campus-ops.conf
+    content: |
+      [program:campus-ops]
+      command=/bin/bash -c 'set -a; . /etc/campus/campus-ops.env; exec /opt/venv/bin/uvicorn campus_ops.app:app --host 0.0.0.0 --port 443 --ssl-certfile /etc/campus/campus-ops.crt --ssl-keyfile /etc/campus/campus-ops.key --no-access-log'
+      directory=/opt/campus
+      autorestart=true
+      startsecs=3
+  notify: supervisor update
+- name: Start now
+  ansible.builtin.meta: flush_handlers
+- name: Wait until it answers
+  ansible.builtin.command: curl -fsS --cacert /etc/campus/ca.crt https://10.60.100.10/healthz
+  register: hz
+  until: hz.rc == 0
+  retries: 30
+  delay: 2
+  changed_when: false

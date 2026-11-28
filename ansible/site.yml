@@ -28,6 +28,10 @@
   hosts: db
   roles: [db]
 
+- name: Backup store in the second building
+  hosts: radius-2
+  roles: [backup_store]
+
 - name: Campus operations service
   hosts: campus-ops
   roles: [campus_ops]

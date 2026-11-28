@@ -1,0 +1,2 @@
+- {name: supervisor update, ansible.builtin.command: supervisorctl update}
+- {name: restart device, ansible.builtin.command: supervisorctl restart device, failed_when: false}

@@ -274,7 +274,8 @@ class Model:
 
     def to_json(self):
         return {
-            "campus": self.c["campus"], "vlans": {str(k): v for k, v in sorted(self.vlans.items())},
+            "campus": self.c["campus"],
+            "buildings": {b: {"name": d["name"]} for b, d in self.c["buildings"].items()}, "vlans": {str(k): v for k, v in sorted(self.vlans.items())},
             "vlan_ids": self.vlan_ids, "zones": self.zones, "assets": self.assets,
             "switches": self.switches, "endpoints": self.endpoints, "people": self.c["people"],
             "core": self.c["core"], "vpn": self.c["vpn"], "services": self.c["services"],
@@ -543,6 +544,9 @@ def render_inventory(m: Model, sec: dict, build: Path) -> dict:
                   "building": e["building"], "zone": e["zone"]}
         if e.get("user"):
             hv[ep]["dot1x_password"] = sec["user:" + e["user"]]
+        if e.get("asset"):
+            a = m.assets[e["asset"]]
+            hv[ep].update(asset_type=a["type"], reports=a.get("reports", []), vlan_role=a.get("vlan"))
     for peer, pd in m.c["vpn"]["peers"].items():
         groups["vpn_clients"][peer] = None
         i = list(m.c["vpn"]["peers"]).index(peer) + 1
@@ -573,6 +577,7 @@ def render_inventory(m: Model, sec: dict, build: Path) -> dict:
                               for n, e in m.endpoints.items() if e["reserved"] and e["ip"]],
         "switch_mgmt": {sw: s["mgmt"] for sw, s in m.switches.items()},
         "token_seed": sec["token-seed"],
+        "db_password": sec["db"],
     }
     inv = {"all": {"vars": allv, "children": {}}}
     for g, hosts in groups.items():
@@ -585,22 +590,15 @@ def render_inventory(m: Model, sec: dict, build: Path) -> dict:
 
 
 # ---------------------------------------------------------------- Wazuh
-WAZUH_DECODERS = """<!-- Kestrel Point decoders. Switch NAC events and campus-ops events are JSON. -->
+WAZUH_DECODERS = """<!-- Kestrel Point decoders. Switches and doors send syslog whose message is JSON;
+     Wazuh's pre-decoder takes the program name (kp-nac, kp-door) off the header. -->
 <decoder name="kp-nac">
-  <prematch>kp-nac: </prematch>
-</decoder>
-<decoder name="kp-nac-json">
-  <parent>kp-nac</parent>
-  <prematch>kp-nac: </prematch>
-  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+  <program_name>^kp-nac$</program_name>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
 </decoder>
 <decoder name="kp-door">
-  <prematch>kp-door: </prematch>
-</decoder>
-<decoder name="kp-door-json">
-  <parent>kp-door</parent>
-  <prematch>kp-door: </prematch>
-  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+  <program_name>^kp-door$</program_name>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
 </decoder>
 """
 

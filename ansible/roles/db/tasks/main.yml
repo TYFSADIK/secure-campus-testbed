@@ -1,0 +1,42 @@
+- name: PostgreSQL listens on the server VLAN
+  ansible.builtin.lineinfile: {path: /etc/postgresql/15/main/postgresql.conf, regexp: '^#?listen_addresses', line: "listen_addresses = '*'"}
+  notify: restart postgres
+- name: Only campus-ops may connect, with a password
+  ansible.builtin.copy:
+    dest: /etc/postgresql/15/main/pg_hba.conf
+    owner: postgres
+    mode: "0640"
+    content: |
+      local   all        postgres                     peer
+      local   all        all                          peer
+      host    campus_ops campus_ops {{ services['campus-ops'].address }}/32 scram-sha-256
+  notify: restart postgres
+- name: Service
+  ansible.builtin.copy:
+    dest: /etc/supervisor/conf.d/postgres.conf
+    content: |
+      [program:postgres]
+      command=/usr/lib/postgresql/15/bin/postgres -D /var/lib/postgresql/15/main -c config_file=/etc/postgresql/15/main/postgresql.conf
+      user=postgres
+      autorestart=true
+      stopsignal=INT
+  notify: supervisor update
+- name: Start now
+  ansible.builtin.meta: flush_handlers
+- name: Wait for PostgreSQL
+  ansible.builtin.command: pg_isready -q
+  register: ready
+  until: ready.rc == 0
+  retries: 20
+  delay: 2
+  changed_when: false
+- name: Role and database
+  ansible.builtin.shell: |
+    set -e
+    psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='campus_ops'" | grep -q 1 || { psql -c "CREATE ROLE campus_ops LOGIN PASSWORD '{{ db_password }}'"; echo changed; }
+    psql -tAc "SELECT 1 FROM pg_database WHERE datname='campus_ops'" | grep -q 1 || { createdb -O campus_ops campus_ops; echo changed; }
+  become: true
+  become_user: postgres
+  become_method: ansible.builtin.su
+  register: dbinit
+  changed_when: "'changed' in dbinit.stdout"

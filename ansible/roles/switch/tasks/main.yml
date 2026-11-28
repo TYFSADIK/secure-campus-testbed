@@ -3,7 +3,7 @@
 - name: Apply network
   ansible.builtin.command: /opt/campus/net.sh
   register: netrun
-  changed_when: "'changed' in netrun.stdout"
+  changed_when: netrun.stdout_lines | last == 'changed'
 - name: hostapd (one 802.1X authenticator per access port)
   ansible.builtin.template: {src: hostapd.conf.j2, dest: "/etc/hostapd/{{ item.key }}.conf"}
   loop: "{{ ports | dict2items | selectattr('value.mode', 'ne', 'static') | list }}"
