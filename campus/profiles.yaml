@@ -1,0 +1,120 @@
+# Facility profiles: one per kind of building space. A zone takes its inspections,
+# environmental limits and access rules from its profile, so the same platform runs
+# an office, a hangar, a clinic, a lab, quarters, a magazine or a utilities plant.
+#
+# Limits and intervals are sensible illustrative values for a demonstrator, not
+# taken from any DND standard.
+
+profiles:
+  office:
+    description: Offices, administration floors and lobbies
+    inspections:
+      - {id: fire-extinguisher, name: Fire extinguisher visual check, every_days: 30, asset_type: fire-extinguisher}
+      - {id: emergency-lighting, name: Emergency lighting test, every_days: 30, asset_type: emergency-light}
+    environment:
+      temperature_c: {min: 18, max: 26}
+
+  cis-node:
+    description: Server rooms and communications equipment rooms
+    inspections:
+      - {id: ups-selftest, name: UPS self-test and battery check, every_days: 7, asset_type: ups}
+      - {id: clean-agent, name: Clean-agent fire suppression inspection, every_days: 180, asset_type: fire-suppression}
+    environment:
+      temperature_c: {min: 18, max: 27}
+      humidity_pct: {min: 20, max: 80}
+    access: {log_all: true}
+
+  secure-ops:
+    description: Operations floors, secure rooms, ready rooms
+    inspections:
+      - {id: security-sweep, name: Security sweep and door hardware check, every_days: 7, asset_type: door}
+      - {id: intrusion-test, name: Intrusion alarm walk test, every_days: 30, asset_type: intrusion-panel}
+    environment:
+      temperature_c: {min: 18, max: 26}
+    access: {log_all: true, door_held_alarm_s: 30}
+
+  health:
+    description: Clinics and health services centres
+    inspections:
+      - {id: vaccine-fridge-log, name: Vaccine fridge temperature log review, every_days: 1, asset_type: medical-fridge}
+      - {id: medical-gas, name: Medical gas outlet check, every_days: 30, asset_type: medical-gas}
+    environment:
+      temperature_c: {min: 18, max: 25}
+      fridge_c: {min: 2, max: 8, critical: true}
+
+  lab:
+    description: Laboratories and test facilities
+    inspections:
+      - {id: fume-hood, name: Fume hood face velocity check, every_days: 90, asset_type: fume-hood}
+      - {id: eyewash, name: Eyewash station flush, every_days: 7, asset_type: eyewash}
+    environment:
+      temperature_c: {min: 18, max: 25}
+      fume_hood_mps: {min: 0.4, max: 0.6, critical: true}
+
+  hangar:
+    description: Hangars, workshops and vehicle bays
+    inspections:
+      - {id: foam-system, name: Foam fire suppression test, every_days: 180, asset_type: fire-suppression}
+      - {id: hangar-door, name: Hangar door safety edge test, every_days: 30, asset_type: hangar-door}
+    environment:
+      fuel_vapour_lel_pct: {max: 10, critical: true}
+
+  accommodation:
+    description: Quarters, messes and dining facilities
+    inspections:
+      - {id: smoke-alarm, name: Smoke alarm test, every_days: 30, asset_type: smoke-alarm}
+      - {id: legionella, name: Hot water temperature (legionella control), every_days: 30, asset_type: water-heater}
+    environment:
+      hot_water_c: {min: 60}
+
+  utilities:
+    description: Heating plants, electrical distribution, water and generators
+    inspections:
+      - {id: generator-run, name: Generator weekly test run, every_days: 7, asset_type: generator}
+      - {id: switchgear-ir, name: Switchgear infrared scan, every_days: 365, asset_type: switchgear}
+      - {id: boiler, name: Boiler pressure and safety valve check, every_days: 30, asset_type: boiler}
+    environment:
+      feeder_load_pct: {max: 80}
+      boiler_bar: {min: 1.0, max: 2.5, critical: true}
+
+  magazine:
+    description: Ammunition and explosives storehouses (no live material modelled)
+    inspections:
+      - {id: lightning, name: Lightning protection inspection, every_days: 365, asset_type: lightning-protection}
+      - {id: mag-intrusion, name: Intrusion alarm walk test, every_days: 7, asset_type: intrusion-panel}
+    environment:
+      temperature_c: {min: 5, max: 30}
+      humidity_pct: {max: 70}
+    access: {log_all: true, door_held_alarm_s: 15}
+
+# Facility assets that are not on the network. Networked assets (switches, servers,
+# door controllers, sensors) are added by render.py from campus.yaml.
+assets:
+  - {id: KP-B1-FE-01,   type: fire-extinguisher, zone: B1-ADMIN}
+  - {id: KP-B1-EL-01,   type: emergency-light,   zone: B1-LOBBY}
+  - {id: KP-B1-UPS-01,  type: ups,               zone: B1-CIS, criticality: high}
+  - {id: KP-B1-FS-01,   type: fire-suppression,  zone: B1-CIS, criticality: high}
+  - {id: KP-B2-IP-01,   type: intrusion-panel,   zone: B2-SECURE, criticality: high}
+  - {id: KP-B3-MG-01,   type: medical-gas,       zone: B3-CLINIC}
+  - {id: KP-B3-FH-01,   type: fume-hood,         zone: B3-LAB, criticality: high}
+  - {id: KP-B3-EW-01,   type: eyewash,           zone: B3-LAB}
+  - {id: KP-B3-FOAM-01, type: fire-suppression,  zone: B3-HANGAR, criticality: high}
+  - {id: KP-B3-HD-01,   type: hangar-door,       zone: B3-HANGAR}
+  - {id: KP-B3-SA-01,   type: smoke-alarm,       zone: B3-QUARTERS}
+  - {id: KP-B3-WH-01,   type: water-heater,      zone: B3-QUARTERS}
+  - {id: KP-B3-SWG-01,  type: switchgear,        zone: B3-PLANT, criticality: high}
+  - {id: KP-B3-BLR-01,  type: boiler,            zone: B3-PLANT, criticality: high}
+  - {id: KP-B3-LP-01,   type: lightning-protection, zone: B3-MAG}
+  - {id: KP-B3-IP-01,   type: intrusion-panel,   zone: B3-MAG, criticality: high}
+
+# Networked devices: asset id -> type, zone, VLAN role and the readings it reports.
+devices:
+  KP-B1-CAM-01:    {type: camera,          zone: B1-LOBBY,  vlan: PHYSEC}
+  KP-B1-DOOR-01:   {type: door,            zone: B1-ADMIN,  vlan: PHYSEC, controls: [B1-ADMIN, B1-CIS]}
+  KP-B1-AHU-01:    {type: air-handler,     zone: B1-CIS,    vlan: BMS, reports: [temperature_c, humidity_pct]}
+  KP-B2-DOOR-01:   {type: door,            zone: B2-SECURE, vlan: PHYSEC, controls: [B2-OPS, B2-SECURE, B2-QRA], criticality: high}
+  KP-B2-CAM-01:    {type: camera,          zone: B2-OPS,    vlan: PHYSEC}
+  KP-B3-FRIDGE-01: {type: medical-fridge,  zone: B3-CLINIC, vlan: BMS, reports: [fridge_c], criticality: high}
+  KP-B3-METER-01:  {type: power-meter,     zone: B3-PLANT,  vlan: BMS, reports: [feeder_load_pct, boiler_bar]}
+  KP-B3-DOOR-01:   {type: door,            zone: B3-MAG,    vlan: PHYSEC, controls: [B3-MAG, B3-LAB, B3-PLANT, B3-CLINIC, B3-HANGAR, B3-QUARTERS], criticality: high}
+  KP-B3-GEN-01:    {type: generator,       zone: B3-PLANT,  vlan: BMS, reports: [generator_state], criticality: high}

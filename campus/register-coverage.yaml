@@ -1,0 +1,68 @@
+# Which entries of the DCB project register this one system demonstrates.
+#
+# Source: the public Defence Capabilities Blueprint catalogue (project names and
+# investment-area tags only). The register gives these Real Property projects one
+# shared set of proposed requirements: facility scope and zones, an asset register,
+# work orders, inspections, access events, role-based access, audit, backup,
+# availability and safety checks, outage and restore tests. This testbed meets that
+# set once, on one fictional campus, with a facility profile per kind of building.
+#
+# Nothing here is a DND design, site or system.
+
+primary:
+  - {no: 89, name: National Defence Secure Campus, tags: [Physical Security Systems, Office and Administrative Infrastructure], profiles: [office, cis-node, secure-ops]}
+
+network_and_access:
+  - {no: 41, name: Construct New Communications and Information Systems Building - Petawawa, tags: [Access Management Systems], profiles: [cis-node], covers: 802.1X and MAB network access control, the CIS node server room}
+
+by_profile:
+  office:
+    - {no: 1,  name: 21 Electronic Warfare Regiment - CFB Kingston}
+    - {no: 34, name: Construct 2 Service Battalion Headquarters and Administration Company Facility - CFB Petawawa}
+    - {no: 36, name: "Construct CAF TC, 3 CDSB Edmonton, AB"}
+    - {no: 51, name: Edmonton Strategy}
+    - {no: 33, name: Consolidate Military Family Resource Centre (MFRC) North Town Site - CFB Petawawa}
+  secure-ops:
+    - {no: 72, name: Joint Task Force 2 Infrastructure}
+    - {no: 25, name: Canadian Special Operations Training Centre Infrastructure (CSOTC) - Petawawa}
+    - {no: 56, name: Future Combined Aerospace Operations Center Capability}
+    - {no: 94, name: New Quick Reaction Area - Bagotville}
+    - {no: 23, name: Canadian Joint Incident Response Unit / Infrastructure - Trenton}
+  health:
+    - {no: 38, name: Construct Health Services Centre - CFB Bagotville}
+    - {no: 61, name: Health Services Centre - Gagetown}
+    - {no: 62, name: Health Services Centre - Valcartier}
+  lab:
+    - {no: 39, name: Construct Laboratory Facilities - DRDC ORC}
+    - {no: 66, name: Infrastructure Renewal of DRDC - Valcartier}
+    - {no: 53, name: Energetic Materials Property Test Lab - DRDC Valcartier}
+    - {no: 93, name: Neurobehavioral Facility for Blast Injury Assessment - Suffield}
+  hangar:
+    - {no: 2,   name: "427 SOAS Hangar Replacement, Petawawa"}
+    - {no: 4,   name: Accommodate 436 Transport Squadron - 8 Wing Trenton}
+    - {no: 9,   name: "AFEC Main Facility, CFB Bagotville"}
+    - {no: 35,  name: Construct Ammunition Workshop - DRDC Valcartier}
+    - {no: 110, name: Replace Refueling Tender Garage - 14 Wing Greenwood}
+  accommodation:
+    - {no: 10, name: "AFEC Mess, Dining and Accomodations, CFB Bagotville"}
+    - {no: 37, name: Construct Cambrai Rd Training Quarters - Borden}
+    - {no: 73, name: "Junior Non-Commission Member Training Accommodation Facility, CFB Esquimalt"}
+    - {no: 40, name: Construct Multi-purpose Building (MPB) - Yellowknife}
+    - {no: 106, name: Rehabilitate and Fit-up North Park Armoury - Halifax}
+  utilities:
+    - {no: 59,  name: Halifax Heating and Municipal Services Upgrades}
+    - {no: 111, name: Replace underground electrical distribution system}
+    - {no: 105, name: Recapitalize Roads And Utilities - 19 Wing Comox}
+  magazine:
+    - {no: 104, name: "Recap Magazine Area - CFAD Dundurn, SK"}
+
+# Real Property entries this system does not cover: they are runways, jetties,
+# naval or remote sites whose work is civil engineering, not a campus building.
+not_covered:
+  - {no: 3,   name: A/B Jetty Recapitalization - Esquimalt}
+  - {no: 32,  name: Consolidate Fleet Diving Unit (Pacific)}
+  - {no: 48,  name: Defence of Canada Fighter Infrastructure}
+  - {no: 57,  name: Greenwood Runway 12-30 Recapitalization}
+  - {no: 88,  name: Nanisivik Naval Facility -Targeted Structural Repairs}
+  - {no: 107, name: Relocation of CF School of Aerospace Control Operations (CFSACO)}
+  - {no: 18,  name: Camp Sustain, reason: deployable camp sustainment, a different kind of system}

@@ -1,0 +1,14 @@
+# {{ inventory_hostname }}: wired 802.1X as {{ user }}. The supplicant only trusts the
+# campus CA and the RADIUS server name, so a rogue authenticator cannot harvest passwords.
+ctrl_interface=/run/wpa_supplicant
+ap_scan=0
+network={
+  key_mgmt=IEEE8021X
+  eap=PEAP
+  identity="{{ user }}"
+  password="{{ dot1x_password }}"
+  ca_cert="/etc/campus/ca.crt"
+  domain_match="radius.kp.campus.test"
+  phase2="auth=MSCHAPV2"
+  eapol_flags=0
+}

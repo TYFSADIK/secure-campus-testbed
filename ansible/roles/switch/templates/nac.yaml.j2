@@ -1,0 +1,10 @@
+switch: {{ inventory_hostname }}
+mgmt_ip: {{ mgmt_ip }}
+radius_secret: "{{ radius_secret }}"
+radius_servers: [{{ services['radius-1'].address }}, {{ services['radius-2'].address }}]
+syslog_server: {{ services.wazuh.address }}
+mab_delay_s: 6
+ports:
+{% for p, d in ports.items() %}
+  {{ p }}: {mode: {{ d.mode }}, vlan: {{ d.vlan if d.vlan else 'null' }}, guest_vlan: {{ d.guest_vlan }}, endpoint: {{ d.endpoint }}}
+{% endfor %}

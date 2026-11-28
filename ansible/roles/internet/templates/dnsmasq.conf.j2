@@ -1,0 +1,12 @@
+# Public DNS for the lab internet. Answers a few names; everything else NXDOMAIN.
+port=53
+listen-address=198.51.100.53
+bind-interfaces
+no-resolv
+no-hosts
+address=/www.example.test/198.51.100.10
+address=/health-portal.example.test/198.51.100.10
+address=/updates.example.test/198.51.100.10
+address=/c2.badactor.test/198.51.100.66
+log-queries
+log-facility=/var/log/campus/public-dns.log

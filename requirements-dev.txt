@@ -1,0 +1,5 @@
+pyyaml==6.0.2
+cryptography==44.0.0
+pytest==8.3.4
+ansible-core==2.18.1
+httpx==0.28.1

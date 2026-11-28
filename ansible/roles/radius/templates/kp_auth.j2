@@ -1,0 +1,12 @@
+#jinja2: block_start_string:'[%', block_end_string:'%]', comment_start_string:'[#', comment_end_string:'#]'
+# One JSON line per decision, read by the Wazuh agent (rules 100160-100162).
+linelog kp_auth {
+	filename = /var/log/campus/radius.json
+	permissions = 0644
+	reference = "messages.%{%{reply:Packet-Type}:-default}"
+	messages {
+		Access-Accept = "{\"kp_source\":\"radius\",\"server\":\"{{ inventory_hostname }}\",\"result\":\"accept\",\"user\":\"%{User-Name}\",\"nas\":\"%{NAS-Identifier}\",\"mac\":\"%{Calling-Station-Id}\",\"vlan\":\"%{reply:Tunnel-Private-Group-Id}\"}"
+		Access-Reject = "{\"kp_source\":\"radius\",\"server\":\"{{ inventory_hostname }}\",\"result\":\"reject\",\"user\":\"%{User-Name}\",\"nas\":\"%{NAS-Identifier}\",\"mac\":\"%{Calling-Station-Id}\",\"reason\":\"%{reply:Reply-Message}\"}"
+		default = "{\"kp_source\":\"radius\",\"server\":\"{{ inventory_hostname }}\",\"result\":\"other\",\"user\":\"%{User-Name}\"}"
+	}
+}

@@ -1,0 +1,9 @@
+[program:public-dns]
+command=/usr/sbin/dnsmasq -k -C /etc/campus/dnsmasq.conf
+autorestart=true
+[program:public-web]
+command=/opt/venv/bin/python /opt/campus/listener.py --bind 198.51.100.10 --ports 22,80,443
+autorestart=true
+[program:c2-web]
+command=/opt/venv/bin/python /opt/campus/listener.py --bind 198.51.100.66 --ports 443
+autorestart=true

@@ -1,0 +1,6 @@
+- {name: supervisor update, ansible.builtin.command: supervisorctl update}
+- {name: restart ulogd, ansible.builtin.command: supervisorctl restart ulogd, failed_when: false}
+- {name: restart keepalived, ansible.builtin.command: supervisorctl restart keepalived, failed_when: false}
+- {name: restart dnsmasq, ansible.builtin.command: supervisorctl restart dnsmasq, failed_when: false}
+- {name: restart suricata, ansible.builtin.command: supervisorctl restart suricata, failed_when: false}
+- {name: reload suricata, ansible.builtin.shell: "suricatasc -c reload-rules /run/suricata.sock || true"}

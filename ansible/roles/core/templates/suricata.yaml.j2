@@ -1,0 +1,52 @@
+%YAML 1.1
+---
+# Suricata IDS on {{ inventory_hostname }}: sees every routed and dropped flow on the
+# campus bridge. Campus rules only here; add ET Open on the Proxmox build.
+vars:
+  address-groups:
+    HOME_NET: "[10.60.0.0/16]"
+    EXTERNAL_NET: "!$HOME_NET"
+  port-groups:
+    HTTP_PORTS: "80"
+default-rule-path: /etc/suricata/rules
+rule-files: [campus.rules]
+classification-file: /etc/suricata/classification.config
+reference-config-file: /etc/suricata/reference.config
+default-log-dir: /var/log/suricata
+outputs:
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      types:
+        - alert: {tagged-packets: no}
+        - dns: {enabled: yes}
+        - anomaly: {enabled: no}
+af-packet:
+  - interface: br0
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+    bpf-filter: "not vlan 100"
+vlan:
+  use-for-tracking: true
+app-layer:
+  protocols:
+    http: {enabled: yes}
+    dns: {tcp: {enabled: yes}, udp: {enabled: yes}}
+    tls: {enabled: yes}
+    modbus: {enabled: no}
+stream:
+  memcap: 32mb
+  midstream: true
+flow:
+  memcap: 32mb
+detect:
+  profile: low
+unix-command:
+  enabled: yes
+  filename: /run/suricata.sock
+logging:
+  default-log-level: notice
+  outputs:
+    - file: {enabled: yes, filename: /var/log/campus/suricata.log}

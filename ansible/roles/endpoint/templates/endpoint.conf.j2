@@ -1,0 +1,22 @@
+{% if auth == 'dot1x' %}
+[program:wpa]
+command=/sbin/wpa_supplicant -D wired -i eth1 -c /etc/campus/wpa.conf
+autorestart=true
+priority=10
+[program:wpa-action]
+command=/opt/campus/wpa-action.sh
+autorestart=true
+priority=20
+{% endif %}
+{% if not static %}
+[program:dhcp]
+command=/sbin/dhclient -d -4 -pf /run/dhclient.pid -lf /var/lib/dhcp/dhclient.leases eth1
+autorestart=true
+autostart={{ 'false' if auth == 'dot1x' else 'true' }}
+priority=30
+{% endif %}
+{% if inventory_hostname in groups['workstations'] or (static and inventory_hostname not in ['wazuh']) %}
+[program:listener]
+command=/usr/bin/python3 /opt/campus/listener.py --ports 22
+autorestart=true
+{% endif %}

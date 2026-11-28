@@ -1,0 +1,13 @@
+[program:keepalived]
+command=/usr/sbin/keepalived -n -l -D -f /etc/keepalived/keepalived.conf
+autorestart=true
+[program:dnsmasq]
+command=/usr/sbin/dnsmasq -k -C /etc/campus/dnsmasq.conf
+autorestart=true
+[program:ulogd]
+command=/usr/sbin/ulogd -c /etc/ulogd.conf
+autorestart=true
+[program:suricata]
+command=/usr/bin/suricata -c /etc/suricata/campus.yaml --af-packet -k none
+autorestart=true
+startsecs=5

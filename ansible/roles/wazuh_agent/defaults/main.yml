@@ -1,0 +1,9 @@
+agent_kind: "{{ 'core' if inventory_hostname in groups['cores'] else ('radius' if inventory_hostname.startswith('radius') else 'app') }}"
+wazuh_localfiles:
+  core:
+    - {path: /var/log/suricata/eve.json, format: json}
+    - {path: /var/log/campus/firewall.json, format: json}
+  radius:
+    - {path: /var/log/campus/radius.json, format: json}
+  app:
+    - {path: /var/log/campus/campus-ops-audit.jsonl, format: json}

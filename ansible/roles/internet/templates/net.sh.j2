@@ -1,0 +1,16 @@
+#!/bin/bash
+# Simulated internet: the campus WAN (203.0.113.0/29), public servers, home networks.
+set -e
+sysctl -qw net.ipv4.ip_forward=1
+ip link show br-wan >/dev/null 2>&1 || ip link add br-wan type bridge
+for i in to-core-a to-core-b; do ip link set "$i" master br-wan up; done
+ip link set br-wan up
+ip addr replace {{ core_wan.gateway }}/29 dev br-wan
+ip link show br-home >/dev/null 2>&1 || ip link add br-home type bridge
+{% for h in homes %}ip link set {{ h }} master br-home up
+{% endfor %}
+ip link set br-home up
+ip addr replace 192.0.2.1/24 dev br-home
+ip link show pub >/dev/null 2>&1 || ip link add pub type dummy
+ip link set pub up
+for a in 198.51.100.10 198.51.100.53 198.51.100.66; do ip addr replace $a/32 dev pub; done

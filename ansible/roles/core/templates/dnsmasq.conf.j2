@@ -1,0 +1,26 @@
+# {{ inventory_hostname }}: DHCP for every client VLAN (split scope with the other core,
+# identical reservations), DNS for kp.campus.test on the SERVERS gateway.
+bind-dynamic
+except-interface=wan
+except-interface=lo
+no-resolv
+no-hosts
+server=198.51.100.53
+domain=kp.campus.test
+local=/kp.campus.test/
+host-record=campus-ops.kp.campus.test,{{ services['campus-ops'].address }}
+host-record=radius.kp.campus.test,{{ services['radius-1'].address }}
+host-record=wazuh.kp.campus.test,{{ services.wazuh.address }}
+dhcp-lease-max=2000
+dhcp-leasefile=/var/lib/misc/dnsmasq.leases
+log-dhcp
+log-facility=/var/log/campus/dnsmasq.log
+{% set pool = 'dhcp_a' if core_key == 'core_a' else 'dhcp_b' %}
+{% for v in lan_vlans if v.role not in ['SERVERS'] %}
+dhcp-range=set:v{{ v.id }},{{ v[pool][0] }},{{ v[pool][1] }},255.255.255.0,30m
+dhcp-option=tag:v{{ v.id }},option:router,{{ v.gw }}
+dhcp-option=tag:v{{ v.id }},option:dns-server,{{ '198.51.100.53' if v.role == 'GUEST' else services.dns.address }}
+{% endfor %}
+{% for r in dhcp_reservations %}
+dhcp-host={{ r.mac }},{{ r.ip }},{{ r.name }}
+{% endfor %}

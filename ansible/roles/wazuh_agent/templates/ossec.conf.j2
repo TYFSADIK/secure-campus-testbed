@@ -1,0 +1,23 @@
+<ossec_config>
+  <client>
+    <server><address>{{ services.wazuh.address }}</address><port>1514</port><protocol>tcp</protocol></server>
+    <notify_time>10</notify_time>
+    <time-reconnect>15</time-reconnect>
+    <auto_restart>yes</auto_restart>
+  </client>
+  <client_buffer>
+    <!-- events queue here while the manager is unreachable -->
+    <disabled>no</disabled>
+    <queue_size>20000</queue_size>
+    <events_per_second>500</events_per_second>
+  </client_buffer>
+{% for f in wazuh_localfiles[agent_kind] %}
+  <localfile><log_format>{{ f.format }}</log_format><location>{{ f.path }}</location></localfile>
+{% endfor %}
+  <active-response><disabled>no</disabled></active-response>
+  <rootcheck><disabled>yes</disabled></rootcheck>
+  <syscheck><disabled>yes</disabled></syscheck>
+  <sca><enabled>no</enabled></sca>
+  <wodle name="syscollector"><disabled>yes</disabled></wodle>
+  <logging><log_format>plain</log_format></logging>
+</ossec_config>

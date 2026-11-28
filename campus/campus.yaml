@@ -1,0 +1,185 @@
+# Secure Campus Testbed: the single source of truth.
+#
+# Everything is fictional: the campus, its buildings, people, badges and devices.
+# tools/render.py turns this file into every configuration the lab runs:
+# switch ports and 802.1X, the core firewall (nftables for the rehearsal, OPNsense
+# config.xml for Proxmox), VRRP/CARP, WireGuard, FreeRADIUS, Suricata, Wazuh, the
+# containerlab topology, the Ansible inventory and the policy matrix in the docs.
+
+campus:
+  name: Kestrel Point
+  code: KP
+  domain: kp.campus.test          # RFC 6761 .test: never resolves outside the lab
+  supernet: 10.60.0.0/16
+
+buildings:
+  B1:
+    name: Headquarters and CIS Building
+    zones:
+      B1-LOBBY:  {name: Lobby and visitor desk, profile: office, security: public}
+      B1-ADMIN:  {name: Administration floor, profile: office, security: controlled}
+      B1-CIS:    {name: Server room (CIS node), profile: cis-node, security: restricted}
+  B2:
+    name: Secure Operations Building
+    zones:
+      B2-OPS:    {name: Operations floor, profile: secure-ops, security: restricted}
+      B2-SECURE: {name: Secure room, profile: secure-ops, security: high, two_person: true}
+      B2-QRA:    {name: Quick reaction ready room, profile: secure-ops, security: restricted}
+  B3:
+    name: Support Building
+    zones:
+      B3-CLINIC: {name: Health services clinic, profile: health, security: controlled}
+      B3-LAB:    {name: Materials laboratory, profile: lab, security: restricted}
+      B3-HANGAR: {name: Hangar and workshop bay, profile: hangar, security: controlled}
+      B3-QUARTERS: {name: Mess and quarters, profile: accommodation, security: controlled}
+      B3-PLANT:  {name: Utilities plant, profile: utilities, security: restricted}
+      B3-MAG:    {name: Magazine store, profile: magazine, security: high, two_person: true}
+
+# One VLAN per department or device class, campus-wide, routed only at the core.
+vlans:
+  10:  {name: MGMT,       subnet: 10.60.10.0/24,  purpose: network device management}
+  20:  {name: STAFF,      subnet: 10.60.20.0/24,  purpose: administrative staff workstations}
+  30:  {name: OPS,        subnet: 10.60.30.0/24,  purpose: secure operations workstations}
+  40:  {name: HEALTH,     subnet: 10.60.40.0/24,  purpose: clinic workstations and medical devices}
+  50:  {name: LAB,        subnet: 10.60.50.0/24,  purpose: research laboratory}
+  60:  {name: BMS,        subnet: 10.60.60.0/24,  purpose: building management, meters and sensors}
+  70:  {name: PHYSEC,     subnet: 10.60.70.0/24,  purpose: door controllers, cameras, intrusion panels}
+  80:  {name: GUEST,      subnet: 10.60.80.0/24,  purpose: visitors, internet only}
+  100: {name: SERVERS,    subnet: 10.60.100.0/24, purpose: campus services}
+  999: {name: QUARANTINE, subnet: null,           purpose: unauthenticated ports, no routing}
+
+# Gateways: .1 is the virtual address (VRRP here, CARP on OPNsense), .2 core-a, .3 core-b.
+core:
+  nodes: {core-a: {priority: 150, stp_priority: 4096}, core-b: {priority: 100, stp_priority: 8192}}
+  wan:
+    subnet: 203.0.113.0/29           # RFC 5737 documentation range
+    vip: 203.0.113.1
+    core-a: 203.0.113.2
+    core-b: 203.0.113.3
+    gateway: 203.0.113.6
+  dns: 10.60.100.1                   # dnsmasq on the cores, answered on the SERVERS gateway
+
+vpn:
+  subnet: 10.60.200.0/24
+  port: 51820
+  groups:
+    remote-staff:   {range: 10.60.200.16/28, purpose: staff working from home}
+    bms-contractor: {range: 10.60.200.32/28, purpose: HVAC contractor maintaining the BMS}
+    netadmin:       {range: 10.60.200.48/28, purpose: network administrators}
+  peers:
+    vpn-staff:      {group: remote-staff,   address: 10.60.200.17}
+    vpn-contractor: {group: bms-contractor, address: 10.60.200.33}
+    vpn-admin:      {group: netadmin,       address: 10.60.200.49}
+
+# Services the policy refers to by name.
+services:
+  campus-ops: {address: 10.60.100.10, ports: [tcp/443]}
+  db:         {address: 10.60.100.11, ports: [tcp/5432]}
+  radius-1:   {address: 10.60.100.20, ports: [udp/1812, udp/1813]}
+  radius-2:   {address: 10.60.100.21, ports: [udp/1812, udp/1813]}
+  wazuh:      {address: 10.60.100.30, ports: [tcp/1514, tcp/1515, udp/514]}
+  dns:        {address: 10.60.100.1,  ports: [udp/53, tcp/53]}
+  internet-web: {address: 198.51.100.10, ports: [tcp/80, tcp/443]}
+
+# Firewall policy between zones. Default deny; every allowed flow is listed.
+# "internet" is anything beyond the WAN. "vpn:<group>" is a WireGuard group.
+policy:
+  - {from: STAFF,  to: services, services: [campus-ops, dns]}
+  - {from: STAFF,  to: internet, ports: [tcp/80, tcp/443]}
+  - {from: OPS,    to: services, services: [campus-ops, dns]}
+  - {from: HEALTH, to: services, services: [campus-ops, dns]}
+  - {from: HEALTH, to: internet, ports: [tcp/443], note: provincial health portal only uses HTTPS}
+  - {from: LAB,    to: services, services: [campus-ops, dns]}
+  - {from: LAB,    to: internet, ports: [tcp/80, tcp/443]}
+  - {from: BMS,    to: services, services: [campus-ops]}
+  - {from: PHYSEC, to: services, services: [campus-ops]}
+  - {from: PHYSEC, to: services, services: [wazuh], ports: [udp/514]}
+  - {from: GUEST,  to: internet, ports: [tcp/80, tcp/443, udp/53]}
+  - {from: MGMT,   to: services, services: [radius-1, radius-2, dns]}
+  - {from: MGMT,   to: services, services: [wazuh], ports: [udp/514]}
+  - {from: SERVERS, to: internet, ports: [tcp/80, tcp/443]}
+  - {from: SERVERS, to: SERVERS, ports: [any]}
+  - {from: "vpn:remote-staff",   to: services, services: [campus-ops, dns]}
+  - {from: "vpn:bms-contractor", to: BMS, ports: [tcp/443, tcp/502], note: BMS web UI and Modbus/TCP}
+  - {from: "vpn:netadmin",       to: MGMT, ports: [tcp/22, tcp/443]}
+  - {from: "vpn:netadmin",       to: SERVERS, ports: [tcp/22, tcp/443]}
+
+# Access switches. Port modes:
+#   dot1x       802.1X first, then MAB, then quarantine
+#   dot1x-guest 802.1X first, then MAB, then the GUEST VLAN (lobby ports only)
+#   static      fixed VLAN, no authentication (server room ports behind a locked door)
+switches:
+  sw-b1:
+    building: B1
+    mgmt: 10.60.10.11
+    uplinks: {u1: core-a, u2: core-b}
+    ports:
+      p1:  {mode: dot1x,       zone: B1-ADMIN, connects: staff-1}
+      p2:  {mode: dot1x,       zone: B1-ADMIN, connects: admin-ws}
+      p3:  {mode: dot1x,       zone: B1-LOBBY, connects: cam-b1}
+      p4:  {mode: dot1x,       zone: B1-LOBBY, connects: door-b1}
+      p5:  {mode: dot1x,       zone: B1-ADMIN, connects: hvac-b1}
+      p6:  {mode: dot1x-guest, zone: B1-LOBBY, connects: guest-1}
+      p7:  {mode: static, vlan: 100, zone: B1-CIS, connects: campus-ops}
+      p8:  {mode: static, vlan: 100, zone: B1-CIS, connects: db}
+      p9:  {mode: static, vlan: 100, zone: B1-CIS, connects: radius-1}
+      p10: {mode: static, vlan: 100, zone: B1-CIS, connects: wazuh}
+  sw-b2:
+    building: B2
+    mgmt: 10.60.10.12
+    uplinks: {u1: core-a, u2: core-b}
+    ports:
+      p1: {mode: dot1x, zone: B2-OPS,    connects: ops-1}
+      p2: {mode: dot1x, zone: B2-SECURE, connects: door-b2}
+      p3: {mode: dot1x, zone: B2-OPS,    connects: cam-b2}
+      p4: {mode: static, vlan: 100, zone: B2-OPS, connects: radius-2}
+      p5: {mode: dot1x, zone: B2-QRA,    connects: rogue}
+  sw-b3:
+    building: B3
+    mgmt: 10.60.10.13
+    uplinks: {u1: core-a, u2: core-b}
+    ports:
+      p1: {mode: dot1x, zone: B3-CLINIC, connects: clinic-1}
+      p2: {mode: dot1x, zone: B3-LAB,    connects: lab-1}
+      p3: {mode: dot1x, zone: B3-CLINIC, connects: fridge-b3}
+      p4: {mode: dot1x, zone: B3-PLANT,  connects: meter-b3}
+      p5: {mode: dot1x, zone: B3-MAG,    connects: door-b3}
+      p6: {mode: dot1x, zone: B3-PLANT,  connects: gen-b3}
+
+# Endpoints. "auth: dot1x" endpoints log in with a person's credentials (PEAP-MSCHAPv2);
+# "auth: mab" devices are allowed by MAC address from the asset register.
+endpoints:
+  staff-1:   {kind: workstation, auth: dot1x, user: a.moreau}
+  admin-ws:  {kind: workstation, auth: dot1x, user: n.okafor}
+  ops-1:     {kind: workstation, auth: dot1x, user: j.tremblay}
+  clinic-1:  {kind: workstation, auth: dot1x, user: s.nguyen}
+  lab-1:     {kind: workstation, auth: dot1x, user: r.chen}
+  guest-1:   {kind: visitor,     auth: none}
+  rogue:     {kind: unknown,     auth: none}
+  cam-b1:    {kind: device, auth: mab, asset: KP-B1-CAM-01}
+  door-b1:   {kind: device, auth: mab, asset: KP-B1-DOOR-01}
+  hvac-b1:   {kind: device, auth: mab, asset: KP-B1-AHU-01}
+  door-b2:   {kind: device, auth: mab, asset: KP-B2-DOOR-01}
+  cam-b2:    {kind: device, auth: mab, asset: KP-B2-CAM-01}
+  fridge-b3: {kind: device, auth: mab, asset: KP-B3-FRIDGE-01}
+  meter-b3:  {kind: device, auth: mab, asset: KP-B3-METER-01}
+  door-b3:   {kind: device, auth: mab, asset: KP-B3-DOOR-01}
+  gen-b3:    {kind: device, auth: mab, asset: KP-B3-GEN-01}
+  campus-ops: {kind: server, address: 10.60.100.10}
+  db:         {kind: server, address: 10.60.100.11}
+  radius-1:   {kind: server, address: 10.60.100.20}
+  radius-2:   {kind: server, address: 10.60.100.21}
+  wazuh:      {kind: server, address: 10.60.100.30}
+
+# People. 802.1X VLAN comes from the department; campus-ops roles and zone access
+# come from the same record, so one change moves a person everywhere.
+people:
+  a.moreau:   {name: Alex Moreau,     dept: STAFF,  roles: [facility_manager], badge: "0451", zones: [B1-LOBBY, B1-ADMIN, B3-QUARTERS, B3-HANGAR]}
+  n.okafor:   {name: Nia Okafor,      dept: MGMT,   roles: [netadmin, viewer], badge: "0452", zones: [B1-LOBBY, B1-ADMIN, B1-CIS]}
+  j.tremblay: {name: Jules Tremblay,  dept: OPS,    roles: [security_officer], badge: "0453", zones: [B1-LOBBY, B2-OPS, B2-SECURE, B2-QRA, B3-MAG]}
+  s.nguyen:   {name: Sam Nguyen,      dept: HEALTH, roles: [viewer], badge: "0454", zones: [B1-LOBBY, B3-CLINIC]}
+  r.chen:     {name: Robin Chen,      dept: LAB,    roles: [viewer], badge: "0455", zones: [B1-LOBBY, B3-LAB]}
+  m.lavoie:   {name: Morgan Lavoie,   dept: STAFF,  roles: [technician], badge: "0456", zones: [B1-LOBBY, B1-ADMIN, B3-PLANT, B3-HANGAR, B3-QUARTERS, B3-CLINIC]}
+  k.singh:    {name: Kiran Singh,     dept: OPS,    roles: [security_officer], badge: "0457", zones: [B1-LOBBY, B2-OPS, B2-SECURE, B2-QRA, B3-MAG]}
+  t.contract: {name: Taylor (contractor), dept: none, roles: [contractor], badge: "0458", zones: [B3-PLANT], hours: "07:00-17:00"}
+  former.emp: {name: Former employee, dept: STAFF, roles: [], badge: "0459", zones: [], status: disabled}

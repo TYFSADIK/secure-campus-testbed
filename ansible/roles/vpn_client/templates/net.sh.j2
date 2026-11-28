@@ -1,0 +1,15 @@
+#!/bin/bash
+# {{ inventory_hostname }}: a {{ vpn_group }} user at home. Split tunnel: only the
+# campus goes through WireGuard; the core decides what the group may reach.
+set -e
+ip link set eth1 up
+ip addr replace {{ home_ip }}/24 dev eth1
+ip route replace default via {{ home_gw }} dev eth1
+ip link show wg0 >/dev/null 2>&1 || ip link add wg0 type wireguard
+umask 077
+printf '%s\n' '{{ wg_private }}' > /etc/campus/wg.key
+wg set wg0 private-key /etc/campus/wg.key peer '{{ wg_core_public }}' \
+  endpoint {{ core_wan.vip }}:{{ vpn.port }} allowed-ips 10.60.0.0/16 persistent-keepalive 5
+ip addr replace {{ vpn_address }}/32 dev wg0
+ip link set wg0 up
+ip route replace 10.60.0.0/16 dev wg0

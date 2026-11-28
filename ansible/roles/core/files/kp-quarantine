@@ -1,0 +1,45 @@
+#!/usr/bin/python3
+"""Wazuh active response: put the alert's source address in the core's quarantine
+set for 10 minutes. Runs on both cores, so the block survives a gateway failover.
+Speaks the Wazuh 4.x active-response protocol (check_keys handshake for 'add')."""
+import datetime
+import json
+import shutil
+import subprocess
+import sys
+
+LOG = "/var/log/campus/quarantine.log"
+
+
+def log(msg):
+    with open(LOG, "a") as f:
+        f.write(f"{datetime.datetime.now().isoformat(timespec='seconds')} {msg}\n")
+
+
+def main():
+    msg = json.loads(sys.stdin.readline())
+    cmd = msg.get("command")
+    data = msg.get("parameters", {}).get("alert", {}).get("data", {})
+    src = data.get("src_ip") or data.get("srcip") or ""
+    if cmd == "add":
+        print(json.dumps({"version": 1, "origin": {"name": "kp-quarantine", "module": "active-response"},
+                          "command": "check_keys", "parameters": {"keys": [src]}}), flush=True)
+        reply = json.loads(sys.stdin.readline() or "{}")
+        if reply.get("command") != "continue":
+            log(f"already active for {src}")
+            return
+    if not src.startswith("10.60.") or src.startswith("10.60.100.") or not shutil.which("nft"):
+        log(f"ignore {cmd} '{src}'")
+        return
+    if cmd == "add":
+        r = subprocess.run(["nft", "add", "element", "inet", "campus", "quarantine", f"{{ {src} timeout 10m }}"],
+                           capture_output=True, text=True)
+        log(f"quarantined {src} rule={msg['parameters']['alert'].get('rule', {}).get('id')} rc={r.returncode} {r.stderr.strip()}")
+    elif cmd == "delete":
+        subprocess.run(["nft", "delete", "element", "inet", "campus", "quarantine", f"{{ {src} }}"],
+                       capture_output=True)
+        log(f"released {src}")
+
+
+if __name__ == "__main__":
+    main()

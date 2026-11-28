@@ -1,0 +1,27 @@
+# Servers have a fixed address on a static port. Everything else gets its VLAN from
+# the switch (802.1X or MAB) and then its address from DHCP, like a real campus.
+- name: Static address (servers)
+  ansible.builtin.template: {src: net-static.sh.j2, dest: /opt/campus/net.sh, mode: "0755"}
+  when: static
+- name: Apply static address
+  ansible.builtin.command: /opt/campus/net.sh
+  when: static
+  changed_when: false
+- name: Interface up (DHCP clients)
+  ansible.builtin.shell: ip link set eth1 up; ip -4 addr show eth1 | grep -q inet || true
+  when: not static
+  changed_when: false
+- name: Campus CA (802.1X clients check the RADIUS certificate)
+  ansible.builtin.copy: {src: "{{ repo_dir }}/.secrets/pki/ca.crt", dest: /etc/campus/ca.crt}
+- name: 802.1X supplicant
+  ansible.builtin.template: {src: wpa.conf.j2, dest: /etc/campus/wpa.conf, mode: "0600"}
+  when: auth == 'dot1x'
+  notify: restart wpa
+- name: 802.1X action script
+  ansible.builtin.template: {src: wpa-action.sh.j2, dest: /opt/campus/wpa-action.sh, mode: "0755"}
+  when: auth == 'dot1x'
+- name: Services
+  ansible.builtin.template: {src: endpoint.conf.j2, dest: /etc/supervisor/conf.d/endpoint.conf}
+  notify: supervisor update
+- name: Start services now
+  ansible.builtin.meta: flush_handlers

@@ -1,0 +1,6 @@
+- name: Home network and WireGuard
+  ansible.builtin.template: {src: net.sh.j2, dest: /opt/campus/net.sh, mode: "0700"}
+  register: net
+- name: Apply
+  ansible.builtin.command: /opt/campus/net.sh
+  when: net.changed

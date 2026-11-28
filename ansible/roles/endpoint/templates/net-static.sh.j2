@@ -1,0 +1,5 @@
+#!/bin/bash
+set -e
+ip link set eth1 up
+ip addr replace {{ expected_ip }}/{{ prefix }} dev eth1
+ip route replace default via {{ gateway }} dev eth1

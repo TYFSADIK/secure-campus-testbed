@@ -1,0 +1,12 @@
+- name: Network
+  ansible.builtin.template: {src: net.sh.j2, dest: /opt/campus/net.sh, mode: "0755"}
+  register: net
+- name: Apply network
+  ansible.builtin.command: /opt/campus/net.sh
+  when: net.changed
+- name: Public DNS (198.51.100.53)
+  ansible.builtin.template: {src: dnsmasq.conf.j2, dest: /etc/campus/dnsmasq.conf}
+  notify: restart public-dns
+- name: Services
+  ansible.builtin.template: {src: internet.conf.j2, dest: /etc/supervisor/conf.d/internet.conf}
+  notify: supervisor update

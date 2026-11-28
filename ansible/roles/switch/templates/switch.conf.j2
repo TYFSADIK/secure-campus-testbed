@@ -1,0 +1,9 @@
+[program:nac-agent]
+command=/opt/venv/bin/python /opt/campus/nac_agent.py /etc/campus/nac.yaml
+autorestart=true
+priority=10
+[program:hostapd]
+command=/usr/sbin/hostapd {% for p, d in ports.items() if d.mode != 'static' %}/etc/hostapd/{{ p }}.conf {% endfor %}
+
+autorestart=true
+priority=20

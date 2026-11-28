@@ -1,0 +1,11 @@
+# Remote access VPN. Same key on both cores: the peers follow the WAN virtual address.
+[Interface]
+PrivateKey = {{ wg_core_private }}
+ListenPort = {{ vpn.port }}
+{% for p in vpn_peers %}
+
+[Peer]
+# {{ p.name }}
+PublicKey = {{ p.public }}
+AllowedIPs = {{ p.address }}/32
+{% endfor %}

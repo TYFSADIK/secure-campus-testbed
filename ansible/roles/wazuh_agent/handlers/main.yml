@@ -1,0 +1,1 @@
+- {name: supervisor update, ansible.builtin.command: supervisorctl update}

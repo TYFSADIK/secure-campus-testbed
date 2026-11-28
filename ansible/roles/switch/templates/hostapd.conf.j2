@@ -1,0 +1,21 @@
+# {{ inventory_hostname }} port {{ item.key }}: wired 802.1X authenticator.
+# RADIUS goes to the local NAC agent, which relays to radius-1/radius-2 and sets the VLAN.
+interface={{ item.key }}
+driver=wired
+ctrl_interface=/run/hostapd
+logger_stdout=-1
+logger_stdout_level=2
+ieee8021x=1
+eapol_version=2
+eap_reauth_period=3600
+use_pae_group_addr=1
+dynamic_vlan=0
+nas_identifier={{ inventory_hostname }}:{{ item.key }}
+own_ip_addr=127.0.0.1
+auth_server_addr=127.0.0.1
+auth_server_port=1812
+auth_server_shared_secret={{ radius_secret }}
+acct_server_addr=127.0.0.1
+acct_server_port=1813
+acct_server_shared_secret={{ radius_secret }}
+radius_retry_primary_interval=30

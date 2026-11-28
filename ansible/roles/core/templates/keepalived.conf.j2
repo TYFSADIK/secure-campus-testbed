@@ -1,0 +1,37 @@
+# {{ inventory_hostname }}: one VRRP instance per gateway, all in one sync group so the
+# whole campus moves together. (OPNsense build: the same addresses as CARP VIPs.)
+global_defs {
+  router_id {{ inventory_hostname }}
+  enable_script_security
+  script_user root
+}
+vrrp_sync_group CAMPUS {
+  group {
+{% for v in lan_vlans %}    V{{ v.id }}
+{% endfor %}    WAN
+  }
+}
+{% for v in lan_vlans %}
+vrrp_instance V{{ v.id }} {
+  state {{ 'MASTER' if core_key == 'core_a' else 'BACKUP' }}
+  interface br0.{{ v.id }}
+  virtual_router_id {{ v.id }}
+  priority {{ vrrp_priority }}
+  advert_int 1
+  preempt_delay 15
+  authentication { auth_type PASS
+    auth_pass {{ vrrp_password }} }
+  virtual_ipaddress { {{ v.gw }}/{{ v.prefix }} }
+}
+{% endfor %}
+vrrp_instance WAN {
+  state {{ 'MASTER' if core_key == 'core_a' else 'BACKUP' }}
+  interface wan
+  virtual_router_id 200
+  priority {{ vrrp_priority }}
+  advert_int 1
+  preempt_delay 15
+  authentication { auth_type PASS
+    auth_pass {{ vrrp_password }} }
+  virtual_ipaddress { {{ core_wan.vip }}/29 }
+}

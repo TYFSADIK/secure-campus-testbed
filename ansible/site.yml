@@ -1,0 +1,49 @@
+# Kestrel Point: configure the whole campus. Rehearsal: containers over the docker
+# connection. Proxmox: the same roles over SSH (see docs/02-proxmox.md).
+- name: Internet edge (simulated ISP, public web and DNS, home networks)
+  hosts: edge
+  roles: [common, internet]
+
+- name: Core firewalls (routing, VRRP, firewall, DHCP/DNS, WireGuard, IDS)
+  hosts: cores
+  roles: [common, core]
+
+- name: Building access switches (VLANs, STP, 802.1X, MAB)
+  hosts: switches
+  roles: [common, switch]
+
+- name: Servers
+  hosts: servers
+  roles: [common, endpoint]
+
+- name: RADIUS (two servers in two buildings)
+  hosts: radius-1:radius-2
+  roles: [radius]
+
+- name: SIEM
+  hosts: wazuh
+  roles: [wazuh_manager]
+
+- name: Database
+  hosts: db
+  roles: [db]
+
+- name: Campus operations service
+  hosts: campus-ops
+  roles: [campus_ops]
+
+- name: Wazuh agents (cores ship IDS and firewall logs, RADIUS ships auth logs)
+  hosts: cores:radius-1:radius-2:campus-ops
+  roles: [wazuh_agent]
+
+- name: Workstations, visitors and unknown devices
+  hosts: workstations:visitors
+  roles: [common, endpoint]
+
+- name: Building devices (doors, cameras, BMS)
+  hosts: devices
+  roles: [common, endpoint, devices]
+
+- name: Remote VPN users
+  hosts: vpn_clients
+  roles: [common, vpn_client]

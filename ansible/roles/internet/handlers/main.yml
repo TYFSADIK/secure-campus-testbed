@@ -1,0 +1,5 @@
+- name: restart public-dns
+  ansible.builtin.command: supervisorctl restart public-dns
+  failed_when: false
+- name: supervisor update
+  ansible.builtin.command: supervisorctl update

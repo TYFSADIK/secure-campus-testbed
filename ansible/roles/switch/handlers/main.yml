@@ -1,0 +1,3 @@
+- {name: supervisor update, ansible.builtin.command: supervisorctl update}
+- {name: restart hostapd, ansible.builtin.command: supervisorctl restart hostapd, failed_when: false}
+- {name: restart nac-agent, ansible.builtin.command: supervisorctl restart nac-agent, failed_when: false}

@@ -1,0 +1,15 @@
+#!/bin/bash
+# wpa_cli action: get an address once the port is authorized, drop it when it is not.
+# Called with no arguments by the supervisor program: catch up on the current state
+# (802.1X may have finished before wpa_cli attached), then follow events.
+if [ $# -eq 0 ]; then
+  until wpa_cli -p /run/wpa_supplicant -i eth1 status >/dev/null 2>&1; do sleep 0.5; done
+  if wpa_cli -p /run/wpa_supplicant -i eth1 status | grep -q '^wpa_state=COMPLETED'; then
+    supervisorctl start dhcp >/dev/null
+  fi
+  exec wpa_cli -p /run/wpa_supplicant -i eth1 -a "$0"
+fi
+case "$2" in
+  CONNECTED)    supervisorctl restart dhcp >/dev/null ;;
+  DISCONNECTED) supervisorctl stop dhcp >/dev/null; ip -4 addr flush dev eth1 ;;
+esac

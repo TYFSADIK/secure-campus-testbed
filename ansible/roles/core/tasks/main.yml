@@ -1,0 +1,49 @@
+- name: Network (bridge, STP, VLAN interfaces, WAN, WireGuard)
+  ansible.builtin.template: {src: net.sh.j2, dest: /opt/campus/net.sh, mode: "0755"}
+  register: net
+- name: Apply network
+  ansible.builtin.command: /opt/campus/net.sh
+  register: netrun
+  changed_when: "'changed' in netrun.stdout"
+- name: WireGuard
+  ansible.builtin.template: {src: wg0.conf.j2, dest: /etc/wireguard/wg0.conf, mode: "0600"}
+  register: wg
+- name: Apply WireGuard
+  ansible.builtin.command: wg setconf wg0 /etc/wireguard/wg0.conf
+  when: wg.changed or net.changed
+- name: Firewall ruleset (rendered from campus.yaml)
+  ansible.builtin.copy: {src: "{{ build_dir }}/core/nftables.nft", dest: /etc/nftables.conf, mode: "0644"}
+  register: nft
+- name: Check the live firewall matches the file
+  ansible.builtin.shell: |
+    nft -c -f /etc/nftables.conf && nft list chain inet campus forward | grep -c accept
+  register: nftlive
+  changed_when: false
+  failed_when: nftlive.rc not in [0, 1]
+- name: Load firewall
+  ansible.builtin.command: nft -f /etc/nftables.conf
+  when: nft.changed or nftlive.stdout_lines | last | int < 1
+- name: Firewall log (NFLOG group 1 to JSON)
+  ansible.builtin.shell: ls -d /usr/lib/*/ulogd
+  register: ulogd_dir
+  changed_when: false
+- name: ulogd config
+  ansible.builtin.template: {src: ulogd.conf.j2, dest: /etc/ulogd.conf}
+  notify: restart ulogd
+- name: VRRP
+  ansible.builtin.template: {src: keepalived.conf.j2, dest: /etc/keepalived/keepalived.conf}
+  notify: restart keepalived
+- name: DHCP and DNS
+  ansible.builtin.template: {src: dnsmasq.conf.j2, dest: /etc/campus/dnsmasq.conf}
+  notify: restart dnsmasq
+- name: Suricata rules
+  ansible.builtin.copy: {src: "{{ build_dir }}/suricata/campus.rules", dest: /etc/suricata/rules/campus.rules}
+  notify: reload suricata
+- name: Suricata config
+  ansible.builtin.template: {src: suricata.yaml.j2, dest: /etc/suricata/campus.yaml}
+  notify: restart suricata
+- name: Quarantine helper (Wazuh active response)
+  ansible.builtin.copy: {src: kp-quarantine, dest: /var/ossec/active-response/bin/kp-quarantine, mode: "0750", group: wazuh}
+- name: Services
+  ansible.builtin.template: {src: core.conf.j2, dest: /etc/supervisor/conf.d/core.conf}
+  notify: supervisor update

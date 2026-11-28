@@ -1,0 +1,32 @@
+- name: Manager configuration
+  ansible.builtin.template: {src: ossec.conf.j2, dest: /var/ossec/etc/ossec.conf, owner: root, group: wazuh, mode: "0640"}
+  notify: restart wazuh
+- name: Agent registration password
+  ansible.builtin.copy: {content: "{{ wazuh_password }}\n", dest: /var/ossec/etc/authd.pass, owner: root, group: wazuh, mode: "0640"}
+  notify: restart wazuh
+- name: Kestrel Point decoders
+  ansible.builtin.copy: {src: "{{ build_dir }}/wazuh/kp_decoders.xml", dest: /var/ossec/etc/decoders/kp_decoders.xml, owner: wazuh, group: wazuh}
+  notify: restart wazuh
+- name: Kestrel Point rules
+  ansible.builtin.copy: {src: "{{ build_dir }}/wazuh/kp_rules.xml", dest: /var/ossec/etc/rules/kp_rules.xml, owner: wazuh, group: wazuh}
+  notify: restart wazuh
+- name: campus-ops integration (alerts level 10+ become incidents)
+  ansible.builtin.copy: {src: "{{ repo_dir }}/services/campus-ops/wazuh_integration.py", dest: /var/ossec/integrations/custom-campus-ops, owner: root, group: wazuh, mode: "0750"}
+- name: Integration token
+  ansible.builtin.copy: {content: "{{ (token_seed ~ ':wazuh') | hash('sha256') }}", dest: /var/ossec/etc/campus-ops.token, owner: root, group: wazuh, mode: "0640"}
+- name: Campus CA for the integration
+  ansible.builtin.copy: {src: "{{ repo_dir }}/.secrets/pki/ca.crt", dest: /var/ossec/etc/campus-ca.crt, owner: root, group: wazuh, mode: "0644"}
+- name: Rule syntax check
+  ansible.builtin.command: /var/ossec/bin/wazuh-analysisd -t
+  changed_when: false
+- name: Services
+  ansible.builtin.copy:
+    dest: /etc/supervisor/conf.d/wazuh.conf
+    content: |
+      [program:wazuh-manager]
+      command=/bin/bash -c '/var/ossec/bin/wazuh-control start; while /var/ossec/bin/wazuh-control status | grep -q "wazuh-analysisd is running"; do sleep 5; done; /var/ossec/bin/wazuh-control stop'
+      autorestart=true
+      startsecs=20
+      stopasgroup=true
+      killasgroup=true
+  notify: supervisor update

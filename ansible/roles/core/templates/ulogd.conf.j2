@@ -1,0 +1,15 @@
+[global]
+logfile="/var/log/campus/ulogd.log"
+loglevel=5
+plugin="{{ ulogd_dir.stdout }}/ulogd_inppkt_NFLOG.so"
+plugin="{{ ulogd_dir.stdout }}/ulogd_raw2packet_BASE.so"
+plugin="{{ ulogd_dir.stdout }}/ulogd_filter_IFINDEX.so"
+plugin="{{ ulogd_dir.stdout }}/ulogd_filter_IP2STR.so"
+plugin="{{ ulogd_dir.stdout }}/ulogd_output_JSON.so"
+stack=log1:NFLOG,base1:BASE,ifi1:IFINDEX,ip2str1:IP2STR,json1:JSON
+[log1]
+group=1
+[json1]
+sync=1
+file="/var/log/campus/firewall.json"
+device="{{ inventory_hostname }}"

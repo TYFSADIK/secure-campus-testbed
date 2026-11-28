@@ -1,0 +1,78 @@
+<!-- Kestrel Point Wazuh manager. Indexer and dashboard are left to the Proxmox build;
+     here alerts go to alerts.json, to active response, and to campus-ops. -->
+<ossec_config>
+  <global>
+    <jsonout_output>yes</jsonout_output>
+    <alerts_log>yes</alerts_log>
+    <logall>no</logall>
+    <logall_json>no</logall_json>
+    <email_notification>no</email_notification>
+    <agents_disconnection_time>30s</agents_disconnection_time>
+    <agents_disconnection_alert_time>0</agents_disconnection_alert_time>
+  </global>
+  <alerts>
+    <log_alert_level>3</log_alert_level>
+  </alerts>
+  <logging><log_format>plain</log_format></logging>
+  <remote>
+    <connection>secure</connection>
+    <port>1514</port>
+    <protocol>tcp</protocol>
+    <queue_size>131072</queue_size>
+  </remote>
+  <remote>
+    <connection>syslog</connection>
+    <port>514</port>
+    <protocol>udp</protocol>
+    <allowed-ips>10.60.0.0/16</allowed-ips>
+  </remote>
+  <auth>
+    <disabled>no</disabled>
+    <port>1515</port>
+    <use_source_ip>no</use_source_ip>
+    <purge>yes</purge>
+    <use_password>yes</use_password>
+    <ssl_verify_host>no</ssl_verify_host>
+    <ssl_manager_cert>etc/sslmanager.cert</ssl_manager_cert>
+    <ssl_manager_key>etc/sslmanager.key</ssl_manager_key>
+    <ssl_auto_negotiate>no</ssl_auto_negotiate>
+  </auth>
+  <ruleset>
+    <decoder_dir>ruleset/decoders</decoder_dir>
+    <rule_dir>ruleset/rules</rule_dir>
+    <rule_exclude>0215-policy_rules.xml</rule_exclude>
+    <list>etc/lists/audit-keys</list>
+    <list>etc/lists/amazon/aws-eventnames</list>
+    <list>etc/lists/security-eventchannel</list>
+    <decoder_dir>etc/decoders</decoder_dir>
+    <rule_dir>etc/rules</rule_dir>
+  </ruleset>
+  <rule_test><enabled>yes</enabled><threads>1</threads><max_sessions>8</max_sessions><session_timeout>10m</session_timeout></rule_test>
+  <command>
+    <name>kp-quarantine</name>
+    <executable>kp-quarantine</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+  <active-response>
+    <command>kp-quarantine</command>
+    <location>all</location>
+    <rules_id>100140,100181</rules_id>
+    <timeout>600</timeout>
+  </active-response>
+  <integration>
+    <name>custom-campus-ops</name>
+    <hook_url>{{ campus_ops_url }}/api/integrations/wazuh</hook_url>
+    <level>8</level>
+    <alert_format>json</alert_format>
+  </integration>
+  <vulnerability-detection><enabled>no</enabled></vulnerability-detection>
+  <indexer><enabled>no</enabled></indexer>
+  <sca><enabled>no</enabled></sca>
+  <rootcheck><disabled>yes</disabled></rootcheck>
+  <syscheck><disabled>yes</disabled></syscheck>
+  <wodle name="syscollector"><disabled>yes</disabled></wodle>
+  <wodle name="cis-cat"><disabled>yes</disabled></wodle>
+  <wodle name="osquery"><disabled>yes</disabled></wodle>
+  <cluster><disabled>yes</disabled><name>kp</name><node_name>wazuh</node_name><node_type>master</node_type><key>0123456789abcdef0123456789abcdef</key><port>1516</port><bind_addr>0.0.0.0</bind_addr><nodes><node>127.0.0.1</node></nodes><hidden>no</hidden></cluster>
+  <localfile><log_format>json</log_format><location>/var/log/campus/selftest.json</location></localfile>
+</ossec_config>

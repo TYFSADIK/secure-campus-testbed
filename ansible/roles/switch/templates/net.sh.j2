@@ -1,0 +1,34 @@
+#!/bin/bash
+# {{ inventory_hostname }} ({{ building }}): access switch. Trunks to both cores carry
+# every routed VLAN; access ports carry one untagged VLAN. 802.1X ports start in
+# quarantine (999), which is never trunked, so an unauthenticated device can only
+# talk to the switch itself. Device ports are isolated from each other.
+set -e
+CH=0
+if ! ip link show br0 >/dev/null 2>&1; then
+  ip link add br0 type bridge vlan_filtering 1 vlan_default_pvid 0; CH=1
+fi
+ip link set br0 type bridge vlan_filtering 1 stp_state 1 priority 32768 \
+  forward_delay 400 hello_time 100 max_age 600 ageing_time 3000
+for u in {{ uplinks | join(' ') }}; do
+  ip link set "$u" master br0 up
+  for v in {{ lan_vlans | map(attribute='id') | join(' ') }}; do bridge vlan add dev "$u" vid "$v"; done
+done
+{% for p, d in ports.items() %}
+ip link set {{ p }} master br0 up
+bridge link set dev {{ p }} guard on isolated {{ 'on' if d.isolated else 'off' }}
+{% if d.mode == 'static' %}
+bridge vlan add dev {{ p }} vid {{ d.vlan }} pvid untagged
+{% else %}
+# 802.1X/MAB port: the NAC agent owns its VLAN; start in quarantine if it has none
+if ! bridge -j vlan show dev {{ p }} | grep -q PVID; then bridge vlan add dev {{ p }} vid 999 pvid untagged; CH=1; fi
+{% endif %}
+{% endfor %}
+bridge vlan add dev br0 vid 10 self
+ip link set br0 up
+ip link show br0.10 >/dev/null 2>&1 || { ip link add link br0 name br0.10 type vlan id 10; CH=1; }
+ip link set br0.10 up
+ip addr replace {{ mgmt_ip }}/24 dev br0.10
+ip route replace default via 10.60.10.1 dev br0.10
+mkdir -p /run/hostapd
+[ "$CH" = 1 ] && echo changed || echo unchanged

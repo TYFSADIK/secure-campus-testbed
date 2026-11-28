@@ -1,0 +1,20 @@
+- name: Network (VLAN-aware bridge, trunks, access ports, management interface)
+  ansible.builtin.template: {src: net.sh.j2, dest: /opt/campus/net.sh, mode: "0755"}
+- name: Apply network
+  ansible.builtin.command: /opt/campus/net.sh
+  register: netrun
+  changed_when: "'changed' in netrun.stdout"
+- name: hostapd (one 802.1X authenticator per access port)
+  ansible.builtin.template: {src: hostapd.conf.j2, dest: "/etc/hostapd/{{ item.key }}.conf"}
+  loop: "{{ ports | dict2items | selectattr('value.mode', 'ne', 'static') | list }}"
+  loop_control: {label: "{{ item.key }}"}
+  notify: restart hostapd
+- name: NAC agent
+  ansible.builtin.copy: {src: "{{ repo_dir }}/services/nac-agent/nac_agent.py", dest: /opt/campus/nac_agent.py, mode: "0755"}
+  notify: restart nac-agent
+- name: NAC agent config
+  ansible.builtin.template: {src: nac.yaml.j2, dest: /etc/campus/nac.yaml, mode: "0600"}
+  notify: restart nac-agent
+- name: Services
+  ansible.builtin.template: {src: switch.conf.j2, dest: /etc/supervisor/conf.d/switch.conf}
+  notify: supervisor update

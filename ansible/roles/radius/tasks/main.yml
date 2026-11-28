@@ -1,0 +1,41 @@
+- name: Server certificate (campus CA)
+  ansible.builtin.copy: {src: "{{ repo_dir }}/.secrets/pki/{{ item.s }}", dest: "/etc/freeradius/3.0/certs/{{ item.d }}", owner: freerad, group: freerad, mode: "0640"}
+  loop: [{s: ca.crt, d: kp-ca.pem}, {s: radius.crt, d: kp-server.pem}, {s: radius.key, d: kp-server.key}, {s: dh.pem, d: kp-dh.pem}]
+  notify: restart radius
+- name: Clients (the switches)
+  ansible.builtin.copy: {src: "{{ build_dir }}/radius/clients.conf", dest: /etc/freeradius/3.0/clients.conf, owner: freerad, mode: "0640"}
+  notify: restart radius
+- name: Users and MAB list (rendered from campus.yaml)
+  ansible.builtin.copy: {src: "{{ build_dir }}/radius/authorize", dest: /etc/freeradius/3.0/mods-config/files/authorize, owner: freerad, mode: "0640"}
+  notify: restart radius
+- name: EAP (PEAP, campus certificate, inner VLAN copied to the outer reply)
+  ansible.builtin.template: {src: eap.j2, dest: /etc/freeradius/3.0/mods-available/eap, owner: freerad}
+  notify: restart radius
+- name: Auth log file writable by FreeRADIUS
+  ansible.builtin.file: {path: /var/log/campus/radius.json, state: touch, owner: freerad, group: freerad, mode: "0644", modification_time: preserve, access_time: preserve}
+- name: JSON auth log for Wazuh
+  ansible.builtin.template: {src: kp_auth.j2, dest: /etc/freeradius/3.0/mods-enabled/kp_auth, owner: freerad}
+  notify: restart radius
+- name: Log every accept and reject
+  ansible.builtin.replace:
+    path: /etc/freeradius/3.0/sites-available/default
+    regexp: '^(post-auth \{\n)(?!\tkp_auth)'
+    replace: '\1\tkp_auth\n'
+  notify: restart radius
+- name: Log rejects too
+  ansible.builtin.replace:
+    path: /etc/freeradius/3.0/sites-available/default
+    regexp: '(\tPost-Auth-Type REJECT \{\n)(?!\t\tkp_auth)'
+    replace: '\1\t\tkp_auth\n'
+  notify: restart radius
+- name: Config check
+  ansible.builtin.command: freeradius -XC
+  changed_when: false
+- name: Services
+  ansible.builtin.copy:
+    dest: /etc/supervisor/conf.d/radius.conf
+    content: |
+      [program:radius]
+      command=/usr/sbin/freeradius -f -l /var/log/campus/radiusd.log
+      autorestart=true
+  notify: supervisor update

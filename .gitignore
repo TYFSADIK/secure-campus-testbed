@@ -1,0 +1,8 @@
+build/
+.secrets/
+.venv/
+.spike/
+__pycache__/
+*.pyc
+results/*/raw/
+ansible/collections/
