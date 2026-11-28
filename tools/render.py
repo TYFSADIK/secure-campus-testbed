@@ -448,7 +448,9 @@ def render_radius(m: Model, sec: dict) -> tuple[str, str]:
     a = ["# FreeRADIUS users and MAB entries, rendered by tools/render.py. Lab credentials only.",
          "# 802.1X users get the VLAN of their department; MAB devices get the VLAN of their",
          "# asset record. A disabled person is rejected. Unknown MACs are rejected (the switch",
-         "# then puts the port in quarantine, or GUEST on a lobby port).", ""]
+         "# then puts the port in quarantine, or GUEST on a lobby port). A MAB entry only",
+         "# matches on the switch port the asset register puts the device on, so a cloned",
+         "# MAC on any other port is rejected.", ""]
     for uid, p in m.c["people"].items():
         if p.get("status") == "disabled":
             a += [f'{uid} Auth-Type := Reject', '      Reply-Message = "account disabled"', ""]
@@ -463,7 +465,7 @@ def render_radius(m: Model, sec: dict) -> tuple[str, str]:
         if e.get("auth") != "mab":
             continue
         mac = e["mac"].replace(":", "").lower()
-        a += [f'{mac} Cleartext-Password := "{mac}", Service-Type == Call-Check',
+        a += [f'{mac} Cleartext-Password := "{mac}", Service-Type == Call-Check, NAS-Identifier == "{e["switch"]}:{e["port"]}"',
               f'      Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "{e["vlan"]}",',
               f'      Reply-Message = "MAB {e["asset"]}"', ""]
     a += ["DEFAULT Auth-Type := Reject", '      Reply-Message = "unknown identity"', ""]

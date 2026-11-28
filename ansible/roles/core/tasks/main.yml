@@ -14,15 +14,23 @@
 - name: Firewall ruleset (rendered from campus.yaml)
   ansible.builtin.copy: {src: "{{ build_dir }}/core/nftables.nft", dest: /etc/nftables.conf, mode: "0644"}
   register: nft
-- name: Check the live firewall matches the file
-  ansible.builtin.shell: |
-    nft -c -f /etc/nftables.conf && nft list chain inet campus forward | grep -c accept
-  register: nftlive
+- name: Drift check
+  ansible.builtin.copy: {src: drift.sh, dest: /opt/campus/drift.sh, mode: "0755"}
+- name: Does the live firewall match what was loaded?
+  ansible.builtin.command: /opt/campus/drift.sh
+  register: drift
   changed_when: false
-  failed_when: nftlive.rc not in [0, 1]
-- name: Load firewall
-  ansible.builtin.command: nft -f /etc/nftables.conf
-  when: nft.changed or nftlive.stdout_lines | last | int < 1
+  check_mode: false
+- name: Load firewall (new rules, or the live ruleset drifted)
+  # keeps addresses that Wazuh has quarantined across the reload
+  ansible.builtin.shell: |
+    set -e
+    Q=$(nft -j list set inet campus quarantine 2>/dev/null | jq -r '.nftables[].set.elem[]? | if type == "object" then .elem.val else . end' || true)
+    nft -c -f /etc/nftables.conf
+    nft -f /etc/nftables.conf
+    for ip in $Q; do nft add element inet campus quarantine "{ $ip timeout 10m }"; done
+    /opt/campus/drift.sh --record
+  when: nft.changed or drift.stdout != 'OK'
 - name: Firewall log (NFLOG group 1 to JSON)
   ansible.builtin.shell: ls -d /usr/lib/*/ulogd
   register: ulogd_dir
