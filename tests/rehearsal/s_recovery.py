@@ -94,7 +94,9 @@ def recovery(r: Report):
     # 2) core-a returns and takes over again after its 15 s preempt delay
     t1 = time.time()
     subprocess.run(["docker", "unpause", "kp-core-a"], check=True)
-    sh("core-a", f"for i in {CORE_LINKS}; do ip link set $i up; done")
+    # power returns: links come up and the core runs its boot-time network script again
+    # (links going down deleted its default route, as on real hardware)
+    sh("core-a", f"for i in {CORE_LINKS}; do ip link set $i up; done; /opt/campus/net.sh")
     v, _ = wait(lambda: "10.60.20.1/" in sh("core-a", "ip -4 -o addr show br0.20")[1], 90, every=1)
     time.sleep(10)
     wait(lambda: all_ok(), 90, every=1)

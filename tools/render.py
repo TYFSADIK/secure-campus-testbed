@@ -586,10 +586,23 @@ def render_inventory(m: Model, sec: dict, build: Path) -> dict:
     inv = {"all": {"vars": allv, "children": {}}}
     for g, hosts in groups.items():
         inv["all"]["children"][g] = {"hosts": {h: hv[h] for h in hosts}}
-    # docker connection: the container name is kp-<node>
-    for g in inv["all"]["children"].values():
-        for h, v in g["hosts"].items():
-            v["ansible_host"] = f"kp-{h}"
+    target = os.environ.get("KP_TARGET", "rehearsal")
+    if target == "proxmox":
+        # pct exec over SSH to the Proxmox host (community.general.proxmox_pct_remote);
+        # VMIDs follow the node order of the topology, as proxmox/create-lab.sh assigns them
+        order = list(render_clab(m, "x", "x")["topology"]["nodes"])
+        base = int(os.environ.get("KP_VMID_BASE", "6000"))
+        allv.update(ansible_connection="community.general.proxmox_pct_remote",
+                    ansible_user="root", ansible_host=os.environ.get("KP_PVE_HOST", "pve.lan"))
+        for g in inv["all"]["children"].values():
+            for h, v in g["hosts"].items():
+                v.pop("ansible_host", None)
+                v["proxmox_vmid"] = base + order.index(h)
+    else:
+        # docker connection: the container name is kp-<node>
+        for g in inv["all"]["children"].values():
+            for h, v in g["hosts"].items():
+                v["ansible_host"] = f"kp-{h}"
     return inv
 
 
@@ -728,7 +741,10 @@ def render_suricata(m: Model) -> str:
     bms = ", ".join(m.vlans[v]["subnet"] for v in m.vlan_ids["BMS"])
     return f"""# Kestrel Point IDS rules (sid 9100001-9100099). Rendered by tools/render.py.
 # Severity 1 (priority:1) alerts trigger the Wazuh active response that quarantines the source.
-alert tcp [{dev}] any -> $HOME_NET any (msg:"KP device VLAN host scanning (SYN sweep)"; flags:S,12; detection_filter:track by_src, count 25, seconds 10; priority:1; classtype:attempted-recon; sid:9100001; rev:1;)
+# The sweep rule leaves out 443: devices talk to campus-ops over HTTPS all day, and a device
+# retrying its own allowed service is not a scan (the first recovery run quarantined door-b3
+# for exactly that).
+alert tcp [{dev}] any -> $HOME_NET !443 (msg:"KP device VLAN host scanning (SYN sweep)"; flags:S,12; detection_filter:track by_src, count 25, seconds 10; priority:1; classtype:attempted-recon; sid:9100001; rev:1;)
 alert tcp [{dev}] any -> $HOME_NET [22,23,445,3389,5432] (msg:"KP device VLAN host opened an admin or database port"; flags:S,12; priority:1; classtype:policy-violation; sid:9100002; rev:1;)
 alert tcp [{guest}] any -> [10.60.0.0/16] any (msg:"KP guest tried to reach the campus"; flags:S,12; detection_filter:track by_src, count 5, seconds 30; priority:2; classtype:policy-violation; sid:9100003; rev:1;)
 alert dns any any -> any any (msg:"KP DNS lookup of a lab-blocked domain"; dns.query; content:"badactor.test"; nocase; endswith; priority:1; classtype:trojan-activity; sid:9100004; rev:1;)
@@ -757,6 +773,38 @@ def render_policy_doc(m: Model, probes: list[dict]) -> str:
             "| From class | Endpoint | Target | Port | Expected |", "| --- | --- | --- | --- | --- |"]
     for p in probes:
         out.append(f"| {p['class']} | {p['from']} | {p['target']} | {p['proto']}/{p['port']} | {p['expect']} |")
+    return "\n".join(out) + "\n"
+
+
+# ---------------------------------------------------------------- register coverage doc
+def render_coverage_doc(m: Model) -> str:
+    reg, prof = m.r, m.p["profiles"]
+    zones_by_profile = {}
+    for z, zd in m.zones.items():
+        zones_by_profile.setdefault(zd["profile"], []).append(z)
+    out = ["# DCB register coverage", "",
+           "Rendered by `tools/render.py` from `campus/register-coverage.yaml`. The project names and",
+           "investment-area tags come from the public Defence Capabilities Blueprint catalogue; the",
+           "register's proposed requirements for every Real Property campus project are the same five,",
+           "and this one system meets them once, with a facility profile per kind of building.",
+           "Nothing here is a DND design, site or system.", "",
+           "## Demonstrated directly", "", "| DCB # | Project | What here |", "| --- | --- | --- |"]
+    for x in reg["primary"] + reg["network_and_access"]:
+        out.append(f"| {x['dcb']} | {x['name']} | {x.get('covers') or 'the whole campus: network, security and facilities'} |")
+    n = len(reg["primary"]) + len(reg["network_and_access"])
+    out += ["", "## Demonstrated through a facility profile", "",
+            "| Profile | Zone in the lab | Inspections and limits | DCB projects |", "| --- | --- | --- | --- |"]
+    for pname, items in reg["by_profile"].items():
+        p = prof[pname]
+        ins = ", ".join(i["name"] for i in p.get("inspections", []))
+        env = ", ".join(f"{k} {'-'.join(str(v[x]) for x in ('min', 'max') if x in v)}" for k, v in (p.get("environment") or {}).items())
+        projects = "<br>".join(f"#{x['dcb']} {x['name']}" for x in items)
+        out.append(f"| {pname} | {', '.join(zones_by_profile.get(pname, []))} | {ins}; {env} | {projects} |")
+        n += len(items)
+    out += ["", f"**{n} register entries** are covered.", "", "## Not covered", "",
+            "Real Property entries whose work is civil engineering rather than a campus building:", ""]
+    for x in reg["not_covered"]:
+        out.append(f"- #{x['dcb']} {x['name']}" + (f" ({x['reason']})" if x.get("reason") else ""))
     return "\n".join(out) + "\n"
 
 
@@ -847,6 +895,9 @@ def render(build: Path) -> Model:
     (build / "wazuh" / "kp_rules.xml").write_text(WAZUH_RULES)
     (build / "suricata" / "campus.rules").write_text(render_suricata(m))
     (build / "docs" / "policy-matrix.md").write_text(render_policy_doc(m, probes))
+    (build / "docs" / "register-coverage.md").write_text(render_coverage_doc(m))
+    for doc in ("policy-matrix.md", "register-coverage.md"):
+        shutil.copy(build / "docs" / doc, ROOT / "docs" / doc)
     (build / "opnsense" / "config.xml").write_text(render_opnsense(m, sec))
     image = os.environ.get("KP_IMAGE", "campus-node:dev")
     wimage = os.environ.get("KP_WAZUH_IMAGE", "campus-wazuh:dev")

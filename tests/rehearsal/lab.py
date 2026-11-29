@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shlex
 import subprocess
 import time
@@ -16,9 +17,21 @@ SECRETS = json.loads((ROOT / ".secrets" / "secrets.json").read_text())
 MODEL = json.loads((BUILD / "model.json").read_text())
 
 
+# Rehearsal: docker exec into kp-<node>. Proxmox: KP_EXEC="ssh root@pve pct exec" and the
+# node's VMID (topology order from KP_VMID_BASE, as proxmox/create-lab.sh assigns them).
+KP_EXEC = os.environ.get("KP_EXEC")
+_ORDER = list(json.loads(json.dumps(__import__("yaml").safe_load((BUILD / "clab" / "campus.clab.yml").read_text())))
+              ["topology"]["nodes"]) if KP_EXEC else []
+
+
+def _exec(node: str, interactive: bool = False) -> list[str]:
+    if KP_EXEC:
+        return KP_EXEC.split() + [str(int(os.environ.get("KP_VMID_BASE", "6000")) + _ORDER.index(node)), "--"]
+    return ["docker", "exec"] + (["-i"] if interactive else []) + [f"kp-{node}"]
+
+
 def sh(node: str, cmd: str, timeout: float = 60, check: bool = False) -> tuple[int, str]:
-    p = subprocess.run(["docker", "exec", f"kp-{node}", "bash", "-c", cmd], capture_output=True, text=True,
-                       timeout=timeout)
+    p = subprocess.run(_exec(node) + ["bash", "-c", cmd], capture_output=True, text=True, timeout=timeout)
     out = (p.stdout + p.stderr).strip()
     if check and p.returncode:
         raise RuntimeError(f"{node}: {cmd}: rc={p.returncode}: {out[-400:]}")
@@ -26,7 +39,7 @@ def sh(node: str, cmd: str, timeout: float = 60, check: bool = False) -> tuple[i
 
 
 def put(node: str, path: str, content: str):
-    subprocess.run(["docker", "exec", "-i", f"kp-{node}", "bash", "-c", f"cat > {shlex.quote(path)}"],
+    subprocess.run(_exec(node, True) + ["bash", "-c", f"cat > {shlex.quote(path)}"],
                    input=content, text=True, check=True)
 
 
