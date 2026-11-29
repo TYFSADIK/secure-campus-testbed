@@ -180,6 +180,9 @@ def recovery(r: Report):
 
 
 def ansible_idempotence(r: Report):
+    # first run puts back what the scenarios changed on purpose (supplicant files, the
+    # rogue's address); the second run must then find nothing to do
+    subprocess.run([str(ROOT / "local" / "rehearse.sh"), "ansible"], capture_output=True, text=True)
     t0 = time.time()
     p = subprocess.run([str(ROOT / "local" / "rehearse.sh"), "ansible"], capture_output=True, text=True)
     recap = [l for l in p.stdout.splitlines() if " : ok=" in l]
