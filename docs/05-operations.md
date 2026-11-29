@@ -11,7 +11,7 @@ that does not exist).
 | --- | --- | --- |
 | New member of staff | add them under `people:` with a department, roles, badge and zones | RADIUS user (their VLAN), campus-ops roles, door clearance; a password is generated in `.secrets/` |
 | Someone leaves | `status: disabled` | RADIUS rejects them, doors deny the badge (and raise an incident if it is used) |
-| Lost badge, now | campus-ops `POST /api/people/<uid>/suspend` as a security officer | doors refuse it within one sync (10 s; 8.6 s measured) |
+| Lost badge, now | campus-ops `POST /api/people/<uid>/suspend` as a security officer | doors refuse it within one sync, at most 10 s (1.1 s in the final run) |
 | New device | add it under `devices:` in profiles.yaml and connect it in `switches:` | MAB entry bound to that port, VLAN from its role, asset in campus-ops |
 | Open a flow | add a line under `policy:` | nftables on both cores; the expected matrix and the policy doc update too |
 | New VPN user | add a peer in `vpn.peers` | key generated, firewall group by address range |

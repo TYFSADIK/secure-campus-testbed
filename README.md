@@ -25,11 +25,28 @@ campus; everything else is rendered from it, deployed by Ansible and tested by b
 | Monitoring and response | Suricata on both cores, Wazuh rules for NAC, doors, RADIUS and IDS events, active response that quarantines the source on both cores |
 | Facilities (the register's requirements) | campus-ops: asset register, nine facility profiles, sensor alarms, work orders with role checks, inspections, door control with a two-person rule, a hash-chained audit trail, backups in another building |
 | Automation | Ansible for every node; the same roles for the rehearsal and for Proxmox |
-| Tests | 8 scenarios and 108 checks that break the campus on purpose and measure it |
+| Tests | 8 scenarios and 110 checks that break the campus on purpose and measure it |
 
 ## Results (local rehearsal)
 
-RESULTS_TABLE
+| Measured | Result |
+| --- | --- |
+| Checks | **110 of 110** in 8 scenarios, after a clean rebuild ([results/run-2](results/run-2/summary.md)) |
+| Segmentation | 267 probes from 15 sources (27 allowed flows, 240 blocked): 0 mismatches; the matrix itself got 11 probers quarantined by the IDS |
+| 802.1X login to VLAN | 1.4 s; to a DHCP address in that VLAN about 1.7 s more |
+| RADIUS failover | a login through radius-2 in 4.0 s with radius-1 down; with both down, new logins fail closed and logged-in users keep working |
+| Cloned MAC | same switch: detected in 5 s, Wazuh level 12, real device unaffected; another switch: MAB refused (entries bound to ports) |
+| Compromised door controller scanning servers | Suricata 0.08 s, Wazuh 1.8 s, quarantined on both cores 1.8 s, campus-ops incident with a P1 work order 2.2 s |
+| Doors while quarantined or with campus-ops down | still decided at the door; 20 queued events delivered exactly once, in under 0.1 s once back |
+| Badge suspension to the door refusing it | 1.1 s (doors sync every 10 s) |
+| Vaccine fridge out of range to P1 work order | 1.3 s |
+| core-a power loss | 8.8 s outage for every building, 15 s for a VPN user |
+| core-a return (preempt) | 6 to 8 s, 27 s for a VPN user (one WireGuard re-handshake) |
+| Building uplink cut, and restored | 8.0 s each (802.1D STP) |
+| Firewall wiped on the active core | drift detected; Ansible restored it in 27 s |
+| campus-ops database dropped | restored from the backup in the other building in 4.7 s, row counts and audit chain verified |
+| SIEM down 60 s | agent events delivered after restart; switch and door syslog over UDP lost |
+| Ansible | a second full run over 30 hosts changes nothing (217 s) |
 
 The rehearsal found and fixed real faults on the way, all described in
 [docs/04-testing.md](docs/04-testing.md). The two that would bite a real campus:
@@ -38,8 +55,9 @@ The rehearsal found and fixed real faults on the way, all described in
   building switches were still in STP's listening and learning states, so they were lost and clients
   kept the dead core's MAC until their ARP entries expired. Repeating them every 2 s fixed it.
 * **VPN users did not follow a failover.** WireGuard peers move to the source address of the
-  server's packets, and the cores answered from their own addresses rather than the shared one. The
-  cores now send WireGuard traffic from the virtual address.
+  server's packets, and the cores answered from their own addresses rather than the shared one.
+  Source NAT fixed the address but, clashing with the peer's own conntrack entry, could change the
+  port. WireGuard now bypasses conntrack and its source address is rewritten statelessly.
 
 ## One system, 33 register entries
 
@@ -56,7 +74,7 @@ magazine profiles. The list, and the seven Real Property entries it does not cov
 
 ```bash
 ./local/rehearse.sh up      # Docker (5 GB) + containerlab: renders, builds, deploys, runs Ansible
-./local/rehearse.sh test    # all scenarios, about 17 minutes; results/run-N/
+./local/rehearse.sh test    # all scenarios, about 18 minutes; results/run-N/
 ```
 
 ## Docs
@@ -86,7 +104,8 @@ results/           rehearsal reports
 
 ## Status
 
-- Rehearsed for real: 30 containers on Docker (Colima, Apple M2, 5 GB), 108 of 108 checks.
+- Rehearsed for real: 30 containers on Docker (Colima, Apple M2, 5 GB), 110 of 110 checks after a
+  clean `down` and `up`.
 - Unit tests: 31 (renderer, door and work-order logic, the NAC agent's RADIUS handling).
 - Ansible: a second full run over all 30 hosts changes nothing.
 - Not yet run: the Proxmox build and the OPNsense core option. Wazuh runs as the manager only;

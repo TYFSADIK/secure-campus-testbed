@@ -764,7 +764,7 @@ alert dns any any -> any any (msg:"KP DNS lookup of a lab-blocked domain"; dns.q
 alert http any any -> any any (msg:"KP scanner user-agent against a campus web service"; http.user_agent; pcre:"/(nmap|sqlmap|nikto)/i"; priority:2; classtype:web-application-attack; sid:9100005; rev:1;)
 alert tcp any any -> [{bms}] 502 (msg:"KP Modbus write to a building controller"; flow:to_server,established; content:"|00 00|"; offset:2; depth:2; byte_test:1,=,6,7; priority:2; classtype:policy-violation; sid:9100006; rev:1;)
 alert tcp any any -> [{bms}] 502 (msg:"KP Modbus write to a building controller (multiple registers)"; flow:to_server,established; content:"|00 00|"; offset:2; depth:2; byte_test:1,=,16,7; priority:2; classtype:policy-violation; sid:9100007; rev:1;)
-alert tcp $HOME_NET any -> $HOME_NET 5432 (msg:"KP database connection from outside the server VLAN"; flags:S,12; priority:1; classtype:policy-violation; sid:9100008; rev:1;)
+alert tcp [$HOME_NET,!{m.vlans[100]["subnet"]}] any -> $HOME_NET 5432 (msg:"KP database connection from outside the server VLAN"; flags:S,12; priority:1; classtype:policy-violation; sid:9100008; rev:1;)
 """
 
 

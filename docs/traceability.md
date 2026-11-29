@@ -21,8 +21,8 @@ Every requirement maps to what implements it and to the rehearsal check that sho
 | E7 | Monitor traffic and security events | Suricata, NFLOG drop logs, RADIUS and NAC logs, Wazuh rules, active response, campus-ops incidents | `ids`: scan to quarantine and incident, DNS lookup of a blocked domain, password guessing |
 | E8 | Test segmentation and recovery | the rehearsal | `segmentation`, `recovery` |
 | E9 | Ansible | every node configured by `ansible/site.yml` | `ansible`: second run changes nothing; `recovery`: Ansible restores a flushed firewall |
-| E10 | Proxmox | `proxmox/` build (not yet run) | — |
-| E11 | Packet Tracer / GNS3 | containerlab plays this role with real Linux network stacks; the topology file is generated | — |
+| E10 | Proxmox | `proxmox/` build (not yet run) | not yet tested |
+| E11 | Packet Tracer / GNS3 | containerlab plays this role with real Linux network stacks; the topology file is generated | every scenario runs on it |
 | R1 | Facility scope, users, zones, asset inventory, utilities, constraints | `campus.yaml` (zones, people), `profiles.yaml` (nine facility profiles, assets) | campus-ops seed; dashboard |
 | R2 | Rooms, assets, maintenance requests, inspections, access events (fictional) | campus-ops schema and API | `facilities`, `physical` |
 | R3 | Asset register, work-order workflow, inspection schedule, dashboard | campus-ops: assets, work orders with lifecycle, inspections from profiles, `/dashboard` | `facilities`: lifecycle with role checks, inspections due/complete/fail |
