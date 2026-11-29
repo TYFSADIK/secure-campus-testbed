@@ -8,7 +8,7 @@
   notify: restart campus-ops
 - name: TLS
   ansible.builtin.copy: {src: "{{ repo_dir }}/.secrets/pki/{{ item }}", dest: "/etc/campus/{{ item }}", mode: "0600"}
-  loop: [ca.crt, campus-ops.crt, campus-ops.key]
+  loop: [campus-ops.crt, campus-ops.key]
   notify: restart campus-ops
 - name: Environment
   ansible.builtin.copy:

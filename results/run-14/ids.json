@@ -1,0 +1,96 @@
+{
+ "scenario": "ids",
+ "passed": 13,
+ "total": 13,
+ "checks": [
+  {
+   "check": "door controller scanning 10.60.100.10: Suricata alert reaches Wazuh as rule 100140 (level 10)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "active response puts the door controller in quarantine on both cores",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "campus-ops opens an incident naming the asset (KP-B1-DOOR-01) with a P1 work order",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "while quarantined the controller cannot reach campus-ops",
+   "pass": true,
+   "evidence": "000"
+  },
+  {
+   "check": "quarantined controller still decides at the door from its cache (a.moreau granted B1-ADMIN)",
+   "pass": true,
+   "evidence": {
+    "seq": 5,
+    "ts": "2026-11-29T00:25:52.872237+00:00",
+    "zone": "B1-ADMIN",
+    "badge": "0451",
+    "uid": "a.moreau",
+    "result": "granted",
+    "reason": "authorized"
+   }
+  },
+  {
+   "check": "and queues the event for later",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "released: the queued events are delivered",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "lab-1 resolving c2.badactor.test: Suricata 9100004 -> Wazuh 100140",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "lab-1 is quarantined at the core",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "incident opened for lab-1",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "6 wrong passwords for s.nguyen: Wazuh correlates them (RADIUS 100162 and/or NAC 100103, level 10)",
+   "pass": true,
+   "evidence": [
+    "100103"
+   ]
+  },
+  {
+   "check": "the guessing port never left quarantine",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "password guessing becomes a campus-ops incident",
+   "pass": true,
+   "evidence": null
+  }
+ ],
+ "metrics": {
+  "scan_to_suricata_alert_s": 0.06,
+  "scan_to_wazuh_alert_s": 0.58,
+  "first_signature": "KP device VLAN host opened an admin or database port",
+  "scan_to_quarantine_s": 0.64,
+  "scan_to_incident_s": 1.99,
+  "queue_drain_after_release_s": 0.6,
+  "dns_c2_to_wazuh_s": 0.56,
+  "guessing_rules": [
+   "100103"
+  ],
+  "duration_s": 39.0
+ },
+ "notes": []
+}

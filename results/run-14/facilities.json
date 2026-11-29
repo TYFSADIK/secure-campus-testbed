@@ -1,0 +1,272 @@
+{
+ "scenario": "facilities",
+ "passed": 28,
+ "total": 29,
+ "checks": [
+  {
+   "check": "vaccine fridge at 9.4 C (limit 2-8): critical alarm in the clinic",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "and a P1 work order",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "fridge back to 4.6 C: alarm cleared (the work order stays for the technician)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "boiler at 2.9 bar (limit 1.0-2.5): critical alarm in the utilities plant",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "B1 air handler stops reporting: offline alarm and P2 work order",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "it reports again: offline alarm cleared",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "mains lost on the B3 feeder: mains alarm",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "generator still stopped 20 s later: 'generator failed to start' P1",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "feeder restored: mains alarm cleared",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "facility manager creates a work order",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "a viewer cannot create work orders (403)",
+   "pass": true,
+   "evidence": 403
+  },
+  {
+   "check": "cannot close an order that was never worked (409)",
+   "pass": true,
+   "evidence": 409
+  },
+  {
+   "check": "manager assigns it to the technician",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "someone else cannot start the technician's order (403)",
+   "pass": true,
+   "evidence": 403
+  },
+  {
+   "check": "technician starts it",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "completion without a note is refused (409)",
+   "pass": true,
+   "evidence": 409
+  },
+  {
+   "check": "technician completes it with a note",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "technician cannot verify their own work (403, separation of duties)",
+   "pass": true,
+   "evidence": 403
+  },
+  {
+   "check": "manager verifies and closes it",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "contractor sees no work orders that are not theirs",
+   "pass": false,
+   "evidence": 2
+  },
+  {
+   "check": "contractor can work the boiler order in B3-PLANT but not one in the B1 lobby (403)",
+   "pass": true,
+   "evidence": [
+    200,
+    403
+   ]
+  },
+  {
+   "check": "overdue inspections are listed",
+   "pass": true,
+   "evidence": 6
+  },
+  {
+   "check": "technician records 'Foam fire suppression test': next due date moves 180 days ahead",
+   "pass": true,
+   "evidence": {
+    "id": 9,
+    "next_due": "2027-05-28T00:28:15.800842+00:00"
+   }
+  },
+  {
+   "check": "a failed inspection opens a corrective work order",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "a viewer cannot record inspections (403)",
+   "pass": true,
+   "evidence": 403
+  },
+  {
+   "check": "audit chain verifies (343 entries)",
+   "pass": true,
+   "evidence": {
+    "ok": true,
+    "entries": 343,
+    "head": "156b6ccc81ae2b5308485a1a640bd9443fb518352b637f7f6c373d6bda60ee1a"
+   }
+  },
+  {
+   "check": "one audit row edited in the database: verification fails at that row",
+   "pass": true,
+   "evidence": {
+    "ok": false,
+    "entries": 4,
+    "broken_at": 5
+   }
+  },
+  {
+   "check": "row put back: chain verifies again",
+   "pass": true,
+   "evidence": {
+    "ok": true,
+    "entries": 343,
+    "head": "156b6ccc81ae2b5308485a1a640bd9443fb518352b637f7f6c373d6bda60ee1a"
+   }
+  },
+  {
+   "check": "lifecycle report available",
+   "pass": true,
+   "evidence": null
+  }
+ ],
+ "metrics": {
+  "fridge_breach_to_alarm_s": 5.48,
+  "silence_to_offline_alarm_s": 31.49,
+  "mains_loss_to_generator_failed_s": 3.73,
+  "audit_entries": 343,
+  "lifecycle": {
+   "work_orders": [
+    {
+     "status": "assigned",
+     "priority": "P4",
+     "n": 2
+    },
+    {
+     "status": "closed",
+     "priority": "P3",
+     "n": 2
+    },
+    {
+     "status": "completed",
+     "priority": "P3",
+     "n": 4
+    },
+    {
+     "status": "in_progress",
+     "priority": "P3",
+     "n": 2
+    },
+    {
+     "status": "open",
+     "priority": "P1",
+     "n": 72
+    },
+    {
+     "status": "open",
+     "priority": "P2",
+     "n": 24
+    },
+    {
+     "status": "open",
+     "priority": "P3",
+     "n": 4
+    }
+   ],
+   "mttr_s": [
+    {
+     "priority": "P3",
+     "s": 2566.7,
+     "n": 6
+    }
+   ],
+   "inspections": {
+    "total": 19,
+    "in_date": 15
+   },
+   "access": [
+    {
+     "result": "granted",
+     "n": 67
+    },
+    {
+     "result": "forced",
+     "n": 2
+    },
+    {
+     "result": "denied",
+     "n": 34
+    },
+    {
+     "result": "held",
+     "n": 2
+    },
+    {
+     "result": "pending",
+     "n": 3
+    }
+   ],
+   "alarms": [
+    {
+     "kind": "offline",
+     "open": 3,
+     "total": 18
+    },
+    {
+     "kind": "mains_lost",
+     "open": 0,
+     "total": 2
+    },
+    {
+     "kind": "threshold",
+     "open": 0,
+     "total": 4
+    },
+    {
+     "kind": "generator_failed",
+     "open": 1,
+     "total": 1
+    }
+   ]
+  },
+  "duration_s": 58.8
+ },
+ "notes": []
+}

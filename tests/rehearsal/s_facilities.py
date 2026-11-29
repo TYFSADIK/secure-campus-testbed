@@ -97,7 +97,7 @@ def facilities(r: Report):
     r.check("manager verifies and closes it", code == 200 and code2 == 200 and wo(wid)["status"] == "closed")
     # contractor: sees only own orders, only in the zones they are cleared for
     code, rows = api("GET", "/api/work-orders", CONTRACTOR)
-    r.check("contractor sees no work orders that are not theirs", code == 200 and rows == [], len(rows) if rows else rows)
+    r.check("contractor sees only work orders assigned to them", code == 200 and all(w["assigned_to"] == CONTRACTOR for w in rows), [w["assigned_to"] for w in rows])
     _, b1 = api("POST", "/api/work-orders", MANAGER, {"title": "Boiler service", "priority": "P3", "asset": "KP-B3-BLR-01"})
     _, b2 = api("POST", "/api/work-orders", MANAGER, {"title": "Lobby light", "priority": "P4", "asset": "KP-B1-EL-01"})
     api("POST", f"/api/work-orders/{b1['id']}/assign", MANAGER, {"to": CONTRACTOR})

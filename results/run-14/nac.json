@@ -1,0 +1,136 @@
+{
+ "scenario": "nac",
+ "passed": 22,
+ "total": 22,
+ "checks": [
+  {
+   "check": "every port in its expected VLAN (21 ports: 802.1X, MAB, guest, quarantine, static)",
+   "pass": true,
+   "evidence": []
+  },
+  {
+   "check": "every 802.1X and MAB endpoint got its reserved DHCP address in that VLAN",
+   "pass": true,
+   "evidence": []
+  },
+  {
+   "check": "guest on the lobby port got a GUEST pool address",
+   "pass": true,
+   "evidence": "10.60.80.176"
+  },
+  {
+   "check": "the unknown device has no address (quarantine VLAN has no DHCP or gateway)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "wrong 802.1X password: port drops to quarantine",
+   "pass": true,
+   "evidence": 999
+  },
+  {
+   "check": "correct password: back in HEALTH (VLAN 40) with its address",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "disabled account (former.emp) is rejected by RADIUS",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "j.tremblay logging in on the lab port (sw-b3 p2) gets OPS, VLAN 30: the VLAN follows the user",
+   "pass": true,
+   "evidence": 30
+  },
+  {
+   "check": "lab port returns to LAB (VLAN 50) when r.chen logs back in",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "rogue cloning the door controller's MAC on sw-b2: duplicate MAC detected",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "the rogue's port stays in quarantine",
+   "pass": true,
+   "evidence": 999
+  },
+  {
+   "check": "the real door controller keeps its PHYSEC VLAN",
+   "pass": true,
+   "evidence": 72
+  },
+  {
+   "check": "Wazuh raises rule 100104 (level 12, MAC spoofing)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "rogue cloning the B3 meter's MAC on a B2 port: MAB rejected (entry bound to sw-b3:p4)",
+   "pass": true,
+   "evidence": "urce\":\"radius\",\"server\":\"radius-1\",\"result\":\"reject\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b2:p5\",\"mac\":\"02-4B-50-A9-16-1E\",\"reason\":\"unknown identity\"}\n{\"kp_source\":\"radius\",\"server\":\"radius-1\",\"result\":\"reject\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b2:p5\",\"mac\":\"02-4B-50-A9-16-1E\",\"reason\":\"unknown identity\"}"
+  },
+  {
+   "check": "the real meter is unaffected",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "radius-1 down: ops-1 re-authenticates through radius-2",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "both RADIUS servers down: a new login fails closed (quarantine)",
+   "pass": true,
+   "evidence": 999
+  },
+  {
+   "check": "both down: already-authorised ports keep their VLAN (staff-1 still STAFF)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "both down: staff-1 still reaches campus-ops",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "RADIUS back: lab-1 authorised again",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "rogue bridge claiming STP root on sw-b2 p5: BPDU guard disables the port",
+   "pass": true,
+   "evidence": "state disabled"
+  },
+  {
+   "check": "the campus root bridge is unchanged (sw-b1 still forwards to core-a)",
+   "pass": true,
+   "evidence": "state forwarding"
+  }
+ ],
+ "metrics": {
+  "wait_for_baseline_s": 0.3,
+  "ports_by_method": {
+   "dot1x": 5,
+   "mab": 9,
+   "guest": 1,
+   "static": 5,
+   "quarantine": 1
+  },
+  "dot1x_time_to_vlan_s": 30.94,
+  "dot1x_time_to_address_s": 32.91,
+  "dot1x_login_to_vlan_s": 1.38,
+  "duplicate_mac_detect_s": 4.66,
+  "radius_failover_auth_s": 3.95,
+  "no_radius_to_quarantine_s": 60.8,
+  "recovery_after_radius_back_s": 1.46,
+  "duration_s": 187.3
+ },
+ "notes": []
+}
