@@ -16,7 +16,7 @@
   {
    "check": "guest on the lobby port got a GUEST pool address",
    "pass": true,
-   "evidence": "10.60.80.176"
+   "evidence": "10.60.80.126"
   },
   {
    "check": "the unknown device has no address (quarantine VLAN has no DHCP or gateway)",
@@ -71,7 +71,7 @@
   {
    "check": "rogue cloning the B3 meter's MAC on a B2 port: MAB rejected (entry bound to sw-b3:p4)",
    "pass": true,
-   "evidence": "urce\":\"radius\",\"server\":\"radius-1\",\"result\":\"reject\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b2:p5\",\"mac\":\"02-4B-50-A9-16-1E\",\"reason\":\"unknown identity\"}\n{\"kp_source\":\"radius\",\"server\":\"radius-1\",\"result\":\"reject\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b2:p5\",\"mac\":\"02-4B-50-A9-16-1E\",\"reason\":\"unknown identity\"}"
+   "evidence": "{\"kp_source\":\"radius\",\"server\":\"radius-1\",\"result\":\"accept\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b3:p4\",\"mac\":\"02-4B-50-A9-16-1E\",\"vlan\":\"63\"}\n{\"kp_source\":\"radius\",\"server\":\"radius-1\",\"result\":\"reject\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b2:p5\",\"mac\":\"02-4B-50-A9-16-1E\",\"reason\":\"unknown identity\"}"
   },
   {
    "check": "the real meter is unaffected",
@@ -115,7 +115,7 @@
   }
  ],
  "metrics": {
-  "wait_for_baseline_s": 0.1,
+  "wait_for_baseline_s": 0.3,
   "ports_by_method": {
    "dot1x": 5,
    "mab": 9,
@@ -123,13 +123,13 @@
    "static": 5,
    "quarantine": 1
   },
-  "dot1x_time_to_vlan_s": 31.54,
-  "dot1x_time_to_address_s": 33.17,
-  "dot1x_login_to_vlan_s": 1.46,
+  "dot1x_time_to_vlan_s": 31.03,
+  "dot1x_time_to_address_s": 32.67,
+  "dot1x_login_to_vlan_s": 1.41,
   "duplicate_mac_detect_s": 4.71,
-  "radius_failover_auth_s": 3.97,
-  "no_radius_to_quarantine_s": 60.7,
-  "recovery_after_radius_back_s": 1.43,
+  "radius_failover_auth_s": 4.05,
+  "no_radius_to_quarantine_s": 60.5,
+  "recovery_after_radius_back_s": 1.41,
   "duration_s": 187.0
  },
  "notes": []

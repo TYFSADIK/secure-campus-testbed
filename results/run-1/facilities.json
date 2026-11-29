@@ -1,7 +1,7 @@
 {
  "scenario": "facilities",
- "passed": 26,
- "total": 27,
+ "passed": 30,
+ "total": 30,
  "checks": [
   {
    "check": "vaccine fridge at 9.4 C (limit 2-8): critical alarm in the clinic",
@@ -45,6 +45,11 @@
   },
   {
    "check": "feeder restored: mains alarm cleared",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "generator running and mains back: generator alarm cleared",
    "pass": true,
    "evidence": null
   },
@@ -101,16 +106,7 @@
   {
    "check": "contractor sees only work orders assigned to them",
    "pass": true,
-   "evidence": [
-    "t.contract",
-    "t.contract",
-    "t.contract",
-    "t.contract",
-    "t.contract",
-    "t.contract",
-    "t.contract",
-    "t.contract"
-   ]
+   "evidence": []
   },
   {
    "check": "contractor can work the boiler order in B3-PLANT but not one in the B1 lobby (403)",
@@ -122,8 +118,21 @@
   },
   {
    "check": "overdue inspections are listed",
-   "pass": false,
-   "evidence": []
+   "pass": true,
+   "evidence": 9
+  },
+  {
+   "check": "technician records 'Switchgear infrared scan': next due date moves 365 days ahead",
+   "pass": true,
+   "evidence": {
+    "id": 13,
+    "next_due": "2027-11-29T02:02:33.400181+00:00"
+   }
+  },
+  {
+   "check": "a failed inspection opens a corrective work order",
+   "pass": true,
+   "evidence": null
   },
   {
    "check": "a viewer cannot record inspections (403)",
@@ -131,12 +140,12 @@
    "evidence": 403
   },
   {
-   "check": "audit chain verifies (778 entries)",
+   "check": "audit chain verifies (130 entries)",
    "pass": true,
    "evidence": {
     "ok": true,
-    "entries": 778,
-    "head": "2103258111b29ef70f7f890837f49aa80c89bf057e58c990721f4b85b1a1150c"
+    "entries": 130,
+    "head": "d482bf578586c1bfe18cf2623c3350bdc914c13510048f896c94104d218cfe05"
    }
   },
   {
@@ -153,8 +162,8 @@
    "pass": true,
    "evidence": {
     "ok": true,
-    "entries": 778,
-    "head": "2103258111b29ef70f7f890837f49aa80c89bf057e58c990721f4b85b1a1150c"
+    "entries": 130,
+    "head": "d482bf578586c1bfe18cf2623c3350bdc914c13510048f896c94104d218cfe05"
    }
   },
   {
@@ -164,100 +173,105 @@
   }
  ],
  "metrics": {
-  "fridge_breach_to_alarm_s": 0.63,
-  "silence_to_offline_alarm_s": 26.78,
-  "mains_loss_to_generator_failed_s": 3.73,
-  "audit_entries": 778,
+  "fridge_breach_to_alarm_s": 4.8,
+  "silence_to_offline_alarm_s": 31.57,
+  "mains_loss_to_generator_failed_s": 24.07,
+  "audit_entries": 130,
   "lifecycle": {
    "work_orders": [
     {
      "status": "assigned",
      "priority": "P4",
-     "n": 5
+     "n": 1
     },
     {
      "status": "closed",
      "priority": "P3",
-     "n": 5
+     "n": 1
     },
     {
      "status": "completed",
      "priority": "P3",
-     "n": 8
+     "n": 2
     },
     {
      "status": "in_progress",
      "priority": "P3",
-     "n": 5
+     "n": 1
     },
     {
      "status": "open",
      "priority": "P1",
-     "n": 179
+     "n": 30
     },
     {
      "status": "open",
      "priority": "P2",
-     "n": 44
+     "n": 7
+    },
+    {
+     "status": "open",
+     "priority": "P3",
+     "n": 6
     }
    ],
    "mttr_s": [
     {
      "priority": "P3",
-     "s": 3378.7,
-     "n": 13
+     "s": 377.9,
+     "n": 3
     }
    ],
    "inspections": {
     "total": 19,
-    "in_date": 19
+    "in_date": 12
    },
    "access": [
     {
-     "result": "granted",
-     "n": 188
-    },
-    {
      "result": "forced",
-     "n": 6
-    },
-    {
-     "result": "denied",
-     "n": 94
-    },
-    {
-     "result": "held",
-     "n": 6
+     "n": 1
     },
     {
      "result": "pending",
-     "n": 7
+     "n": 1
+    },
+    {
+     "result": "denied",
+     "n": 15
+    },
+    {
+     "result": "granted",
+     "n": 28
+    },
+    {
+     "result": "held",
+     "n": 1
     }
    ],
    "alarms": [
     {
      "kind": "mains_lost",
      "open": 0,
-     "total": 5
+     "total": 1
     },
     {
      "kind": "threshold",
      "open": 0,
-     "total": 10
+     "total": 2
     },
     {
      "kind": "offline",
      "open": 0,
-     "total": 29
+     "total": 4
     },
     {
      "kind": "generator_failed",
-     "open": 1,
+     "open": 0,
      "total": 1
     }
    ]
   },
-  "duration_s": 49.0
+  "duration_s": 74.4
  },
  "notes": []
 }

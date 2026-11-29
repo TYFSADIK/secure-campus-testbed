@@ -52,7 +52,7 @@
    "check": "backup to the B2 store",
    "pass": true,
    "evidence": {
-    "backup": "campus_ops-20261129T013950Z.dump"
+    "backup": "campus_ops-20261129T020657Z.dump"
    }
   },
   {
@@ -65,16 +65,16 @@
    "pass": true,
    "evidence": {
     "before": {
-     "work_orders": "246",
-     "access_events": "301",
-     "audit": "780",
-     "incidents": "190"
+     "work_orders": "49",
+     "access_events": "46",
+     "audit": "134",
+     "incidents": "31"
     },
     "after": {
-     "work_orders": "246",
-     "access_events": "301",
-     "audit": "779",
-     "incidents": "190"
+     "work_orders": "49",
+     "access_events": "46",
+     "audit": "133",
+     "incidents": "31"
     }
    }
   },
@@ -88,8 +88,8 @@
    "pass": true,
    "evidence": {
     "ok": true,
-    "entries": 779,
-    "head": "b37995612bc46ef06d46c7537446194e1e8f0215fa6122e97f4e2ba0ec49c2c2"
+    "entries": 133,
+    "head": "7355b481f006581d54cd59de0928bbe3adadf13c26bb765acbd3743931a24c82"
    }
   },
   {
@@ -102,112 +102,112 @@
   "core_a_loss": {
    "staff-https": {
     "longest_outage_s": 8.8,
-    "probes": 73,
-    "availability": 84.93
+    "probes": 74,
+    "availability": 85.14
    },
    "clinic-https": {
     "longest_outage_s": 8.8,
-    "probes": 73,
-    "availability": 84.93
+    "probes": 74,
+    "availability": 85.14
    },
    "ops-dns": {
-    "longest_outage_s": 8.0,
-    "probes": 76,
-    "availability": 86.84
+    "longest_outage_s": 8.9,
+    "probes": 74,
+    "availability": 85.14
    },
    "lab-internet": {
     "longest_outage_s": 8.8,
-    "probes": 73,
-    "availability": 84.93
+    "probes": 74,
+    "availability": 85.14
    },
    "door-b3-https": {
     "longest_outage_s": 8.8,
-    "probes": 73,
-    "availability": 84.93
+    "probes": 74,
+    "availability": 85.14
    },
    "vpn-staff-https": {
     "longest_outage_s": 15.3,
-    "probes": 49,
-    "availability": 61.22
+    "probes": 50,
+    "availability": 62.0
    }
   },
   "core_a_return": {
    "staff-https": {
-    "longest_outage_s": 10.4,
-    "probes": 111,
-    "availability": 88.29
+    "longest_outage_s": 12.0,
+    "probes": 520,
+    "availability": 97.12
    },
    "clinic-https": {
-    "longest_outage_s": 10.4,
-    "probes": 110,
-    "availability": 88.18
+    "longest_outage_s": 11.2,
+    "probes": 522,
+    "availability": 97.32
    },
    "ops-dns": {
-    "longest_outage_s": 7.2,
-    "probes": 122,
-    "availability": 92.62
+    "longest_outage_s": 9.6,
+    "probes": 529,
+    "availability": 97.73
    },
    "lab-internet": {
-    "longest_outage_s": 7.2,
-    "probes": 123,
-    "availability": 92.68
+    "longest_outage_s": 9.6,
+    "probes": 529,
+    "availability": 97.73
    },
    "door-b3-https": {
-    "longest_outage_s": 10.4,
-    "probes": 110,
-    "availability": 88.18
+    "longest_outage_s": 11.2,
+    "probes": 522,
+    "availability": 97.32
    },
    "vpn-staff-https": {
-    "longest_outage_s": 26.5,
-    "probes": 51,
-    "availability": 35.29
+    "longest_outage_s": 112.4,
+    "probes": 142,
+    "availability": 0.7
    }
   },
   "b3_uplink_cut": {
    "clinic-https": {
     "longest_outage_s": 8.8,
-    "probes": 16,
-    "availability": 31.25
+    "probes": 21,
+    "availability": 47.62
    },
    "lab-internet": {
-    "longest_outage_s": 8.0,
-    "probes": 19,
-    "availability": 47.37
+    "longest_outage_s": 8.8,
+    "probes": 21,
+    "availability": 47.62
    },
    "door-b3-https": {
-    "longest_outage_s": 8.8,
-    "probes": 16,
-    "availability": 31.25
+    "longest_outage_s": 8.0,
+    "probes": 24,
+    "availability": 58.33
    }
   },
   "b3_uplink_restored": {
    "clinic-https": {
-    "longest_outage_s": 8.0,
-    "probes": 48,
-    "availability": 79.17
+    "longest_outage_s": 8.8,
+    "probes": 345,
+    "availability": 96.81
    },
    "lab-internet": {
-    "longest_outage_s": 8.0,
-    "probes": 47,
-    "availability": 78.72
+    "longest_outage_s": 8.8,
+    "probes": 345,
+    "availability": 96.81
    },
    "door-b3-https": {
-    "longest_outage_s": 8.0,
-    "probes": 48,
-    "availability": 79.17
+    "longest_outage_s": 8.8,
+    "probes": 345,
+    "availability": 96.81
    }
   },
-  "firewall_restore_by_ansible_s": 26.5,
+  "firewall_restore_by_ansible_s": 26.7,
   "db_restore": {
-   "restore_script_ms": 3843,
-   "rto_s": 4.1,
-   "backup": "campus_ops-20261129T013950Z.dump"
+   "restore_script_ms": 3765,
+   "rto_s": 4.0,
+   "backup": "campus_ops-20261129T020657Z.dump"
   },
   "siem_outage": {
    "buffered_alerts_delivered": 2,
-   "delivery_after_restart_s": 0.2
+   "delivery_after_restart_s": 0.1
   },
-  "duration_s": 204.4
+  "duration_s": 349.4
  },
  "notes": [
   "Switch and door syslog is UDP: events sent while the manager is down are lost. campus-ops still has every door event; the NAC agent keeps its own JSON log on the switch."

@@ -86,7 +86,8 @@ def recovery(r: Report):
     sh("core-a", f"for i in {CORE_LINKS}; do ip link set $i down; done")
     subprocess.run(["docker", "pause", "kp-core-a"], check=True)
     v, t = wait(lambda: all_ok(after=t0 + 1), 120, every=1)
-    r.check("core-a powered off: core-b takes every gateway (VRRP) and STP reroutes all three buildings", v)
+    r.check("core-a powered off: core-b takes every gateway (VRRP) and STP reroutes all three buildings, "
+            "VPN users included", v)
     time.sleep(5)
     _, vips = sh("core-b", "ip -4 -o addr | grep -c '\\.1/24'")
     r.check("core-b holds the gateway addresses", int(vips or 0) >= 13, vips)
@@ -102,7 +103,10 @@ def recovery(r: Report):
     time.sleep(10)
     wait(lambda: all_ok(after=time.time() - 2), 90, every=1)
     r.check("core-a back: it takes the gateways back (preempt)", v)
-    r.metric("core_a_return", outages(t1, time.time()))
+    ret = outages(t1, time.time())
+    r.metric("core_a_return", ret)
+    r.check("every probe, the VPN user's included, was back within 60 s of core-a returning",
+            all(x["longest_outage_s"] < 60 for x in ret.values()), {k: x["longest_outage_s"] for k, x in ret.items()})
 
     # 3) building uplink cut: sw-b3 loses its link to core-a
     time.sleep(5)

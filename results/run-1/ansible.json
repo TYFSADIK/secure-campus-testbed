@@ -13,9 +13,9 @@
   }
  ],
  "metrics": {
-  "ansible_full_run_s": 216.4,
+  "ansible_full_run_s": 217.5,
   "ansible_hosts": 30,
-  "duration_s": 438.3
+  "duration_s": 437.8
  },
  "notes": []
 }

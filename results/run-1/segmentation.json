@@ -16,7 +16,7 @@
   {
    "check": "dropped flows are logged as JSON at the core (NFLOG to ulogd)",
    "pass": true,
-   "evidence": "4731"
+   "evidence": "215"
   }
  ],
  "metrics": {
@@ -24,7 +24,7 @@
   "matrix_mismatches": 0,
   "matrix_seconds": 33.9,
   "sources_quarantined_by_the_ids_during_the_matrix": 11,
-  "duration_s": 46.1
+  "duration_s": 46.2
  },
  "notes": [
   "Probing blocked admin and database ports from device VLANs and workstations trips Suricata; Wazuh then quarantines the prober at both cores. The matrix runs allowed flows first for that reason."

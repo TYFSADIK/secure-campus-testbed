@@ -27,8 +27,8 @@
    "check": "quarantined controller still decides at the door from its cache (a.moreau granted B1-ADMIN)",
    "pass": true,
    "evidence": {
-    "seq": 8,
-    "ts": "2026-11-29T01:35:39.374773+00:00",
+    "seq": 1,
+    "ts": "2026-11-29T01:59:54.922624+00:00",
     "zone": "B1-ADMIN",
     "badge": "0451",
     "uid": "a.moreau",
@@ -80,17 +80,17 @@
   }
  ],
  "metrics": {
-  "scan_to_suricata_alert_s": 0.06,
-  "scan_to_wazuh_alert_s": 0.8,
+  "scan_to_suricata_alert_s": 0.07,
+  "scan_to_wazuh_alert_s": 1.72,
   "first_signature": "KP device VLAN host opened an admin or database port",
-  "scan_to_quarantine_s": 0.83,
-  "scan_to_incident_s": 2.29,
-  "queue_drain_after_release_s": 1.15,
-  "dns_c2_to_wazuh_s": 0.3,
+  "scan_to_quarantine_s": 1.78,
+  "scan_to_incident_s": 1.93,
+  "queue_drain_after_release_s": 0.6,
+  "dns_c2_to_wazuh_s": 1.82,
   "guessing_rules": [
    "100103"
   ],
-  "duration_s": 39.7
+  "duration_s": 40.6
  },
  "notes": []
 }

@@ -6,7 +6,7 @@
   {
    "check": "vpn-staff: WireGuard handshake with the core in the last 3 minutes",
    "pass": true,
-   "evidence": 51
+   "evidence": 77
   },
   {
    "check": "vpn-staff: still talking to the shared WAN address, so it follows a core failover",
@@ -16,7 +16,7 @@
   {
    "check": "vpn-contractor: WireGuard handshake with the core in the last 3 minutes",
    "pass": true,
-   "evidence": 107
+   "evidence": 77
   },
   {
    "check": "vpn-contractor: still talking to the shared WAN address, so it follows a core failover",
@@ -26,7 +26,7 @@
   {
    "check": "vpn-admin: WireGuard handshake with the core in the last 3 minutes",
    "pass": true,
-   "evidence": 113
+   "evidence": 77
   },
   {
    "check": "vpn-admin: still talking to the shared WAN address, so it follows a core failover",
@@ -51,8 +51,8 @@
  ],
  "metrics": {
   "core-a_active_vpn_peers": 3,
-  "core-b_active_vpn_peers": 3,
-  "duration_s": 2.7
+  "core-b_active_vpn_peers": 0,
+  "duration_s": 3.7
  },
  "notes": []
 }

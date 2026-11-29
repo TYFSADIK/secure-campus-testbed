@@ -1,6 +1,6 @@
 # Rehearsal run 1
 
-Started 2026-11-28 20:31, took 17.0 minutes.
+Started 2026-11-28 20:55, took 19.8 minutes.
 
 | Scenario | Passed | Checks |
 | --- | --- | --- |
@@ -9,11 +9,11 @@ Started 2026-11-28 20:31, took 17.0 minutes.
 | vpn | 9 | 9 |
 | ids | 13 | 13 |
 | physical | 16 | 16 |
-| facilities | 26 | 27 |
+| facilities | 30 | 30 |
 | recovery | 15 | 15 |
 | ansible | 1 | 1 |
 
-**105 of 106 checks passed.**
+**109 of 109 checks passed.**
 
 ## nac
 
@@ -42,7 +42,7 @@ Started 2026-11-28 20:31, took 17.0 minutes.
 
 ```json
 {
- "wait_for_baseline_s": 0.1,
+ "wait_for_baseline_s": 0.3,
  "ports_by_method": {
   "dot1x": 5,
   "mab": 9,
@@ -50,13 +50,13 @@ Started 2026-11-28 20:31, took 17.0 minutes.
   "static": 5,
   "quarantine": 1
  },
- "dot1x_time_to_vlan_s": 31.54,
- "dot1x_time_to_address_s": 33.17,
- "dot1x_login_to_vlan_s": 1.46,
+ "dot1x_time_to_vlan_s": 31.03,
+ "dot1x_time_to_address_s": 32.67,
+ "dot1x_login_to_vlan_s": 1.41,
  "duplicate_mac_detect_s": 4.71,
- "radius_failover_auth_s": 3.97,
- "no_radius_to_quarantine_s": 60.7,
- "recovery_after_radius_back_s": 1.43,
+ "radius_failover_auth_s": 4.05,
+ "no_radius_to_quarantine_s": 60.5,
+ "recovery_after_radius_back_s": 1.41,
  "duration_s": 187.0
 }
 ```
@@ -73,7 +73,7 @@ Started 2026-11-28 20:31, took 17.0 minutes.
  "matrix_mismatches": 0,
  "matrix_seconds": 33.9,
  "sources_quarantined_by_the_ids_during_the_matrix": 11,
- "duration_s": 46.1
+ "duration_s": 46.2
 }
 ```
 
@@ -94,8 +94,8 @@ Note: Probing blocked admin and database ports from device VLANs and workstation
 ```json
 {
  "core-a_active_vpn_peers": 3,
- "core-b_active_vpn_peers": 3,
- "duration_s": 2.7
+ "core-b_active_vpn_peers": 0,
+ "duration_s": 3.7
 }
 ```
 
@@ -117,17 +117,17 @@ Note: Probing blocked admin and database ports from device VLANs and workstation
 
 ```json
 {
- "scan_to_suricata_alert_s": 0.06,
- "scan_to_wazuh_alert_s": 0.8,
+ "scan_to_suricata_alert_s": 0.07,
+ "scan_to_wazuh_alert_s": 1.72,
  "first_signature": "KP device VLAN host opened an admin or database port",
- "scan_to_quarantine_s": 0.83,
- "scan_to_incident_s": 2.29,
- "queue_drain_after_release_s": 1.15,
- "dns_c2_to_wazuh_s": 0.3,
+ "scan_to_quarantine_s": 1.78,
+ "scan_to_incident_s": 1.93,
+ "queue_drain_after_release_s": 0.6,
+ "dns_c2_to_wazuh_s": 1.82,
  "guessing_rules": [
   "100103"
  ],
- "duration_s": 39.7
+ "duration_s": 40.6
 }
 ```
 
@@ -152,10 +152,10 @@ Note: Probing blocked admin and database ports from device VLANs and workstation
 
 ```json
 {
- "door_event_to_incident_s": 1.2,
- "suspension_to_door_s": 3.33,
+ "door_event_to_incident_s": 0.64,
+ "suspension_to_door_s": 2.17,
  "outage_queue_drain_s": 0.06,
- "duration_s": 51.0
+ "duration_s": 49.4
 }
 ```
 
@@ -170,6 +170,7 @@ Note: Probing blocked admin and database ports from device VLANs and workstation
 - PASS: mains lost on the B3 feeder: mains alarm
 - PASS: generator still stopped 20 s later: 'generator failed to start' P1
 - PASS: feeder restored: mains alarm cleared
+- PASS: generator running and mains back: generator alarm cleared
 - PASS: facility manager creates a work order
 - PASS: a viewer cannot create work orders (403)
 - PASS: cannot close an order that was never worked (409)
@@ -182,109 +183,116 @@ Note: Probing blocked admin and database ports from device VLANs and workstation
 - PASS: manager verifies and closes it
 - PASS: contractor sees only work orders assigned to them
 - PASS: contractor can work the boiler order in B3-PLANT but not one in the B1 lobby (403)
-- FAIL: overdue inspections are listed ([])
+- PASS: overdue inspections are listed
+- PASS: technician records 'Switchgear infrared scan': next due date moves 365 days ahead
+- PASS: a failed inspection opens a corrective work order
 - PASS: a viewer cannot record inspections (403)
-- PASS: audit chain verifies (778 entries)
+- PASS: audit chain verifies (130 entries)
 - PASS: one audit row edited in the database: verification fails at that row
 - PASS: row put back: chain verifies again
 - PASS: lifecycle report available
 
 ```json
 {
- "fridge_breach_to_alarm_s": 0.63,
- "silence_to_offline_alarm_s": 26.78,
- "mains_loss_to_generator_failed_s": 3.73,
- "audit_entries": 778,
+ "fridge_breach_to_alarm_s": 4.8,
+ "silence_to_offline_alarm_s": 31.57,
+ "mains_loss_to_generator_failed_s": 24.07,
+ "audit_entries": 130,
  "lifecycle": {
   "work_orders": [
    {
     "status": "assigned",
     "priority": "P4",
-    "n": 5
+    "n": 1
    },
    {
     "status": "closed",
     "priority": "P3",
-    "n": 5
+    "n": 1
    },
    {
     "status": "completed",
     "priority": "P3",
-    "n": 8
+    "n": 2
    },
    {
     "status": "in_progress",
     "priority": "P3",
-    "n": 5
+    "n": 1
    },
    {
     "status": "open",
     "priority": "P1",
-    "n": 179
+    "n": 30
    },
    {
     "status": "open",
     "priority": "P2",
-    "n": 44
+    "n": 7
+   },
+   {
+    "status": "open",
+    "priority": "P3",
+    "n": 6
    }
   ],
   "mttr_s": [
    {
     "priority": "P3",
-    "s": 3378.7,
-    "n": 13
+    "s": 377.9,
+    "n": 3
    }
   ],
   "inspections": {
    "total": 19,
-   "in_date": 19
+   "in_date": 12
   },
   "access": [
    {
-    "result": "granted",
-    "n": 188
-   },
-   {
     "result": "forced",
-    "n": 6
-   },
-   {
-    "result": "denied",
-    "n": 94
-   },
-   {
-    "result": "held",
-    "n": 6
+    "n": 1
    },
    {
     "result": "pending",
-    "n": 7
+    "n": 1
+   },
+   {
+    "result": "denied",
+    "n": 15
+   },
+   {
+    "result": "granted",
+    "n": 28
+   },
+   {
+    "result": "held",
+    "n": 1
    }
   ],
   "alarms": [
    {
     "kind": "mains_lost",
     "open": 0,
-    "total": 5
+    "total": 1
    },
    {
     "kind": "threshold",
     "open": 0,
-    "total": 10
+    "total": 2
    },
    {
     "kind": "offline",
     "open": 0,
-    "total": 29
+    "total": 4
    },
    {
     "kind": "generator_failed",
-    "open": 1,
+    "open": 0,
     "total": 1
    }
   ]
  },
- "duration_s": 49.0
+ "duration_s": 74.4
 }
 ```
 
@@ -311,112 +319,112 @@ Note: Probing blocked admin and database ports from device VLANs and workstation
  "core_a_loss": {
   "staff-https": {
    "longest_outage_s": 8.8,
-   "probes": 73,
-   "availability": 84.93
+   "probes": 74,
+   "availability": 85.14
   },
   "clinic-https": {
    "longest_outage_s": 8.8,
-   "probes": 73,
-   "availability": 84.93
+   "probes": 74,
+   "availability": 85.14
   },
   "ops-dns": {
-   "longest_outage_s": 8.0,
-   "probes": 76,
-   "availability": 86.84
+   "longest_outage_s": 8.9,
+   "probes": 74,
+   "availability": 85.14
   },
   "lab-internet": {
    "longest_outage_s": 8.8,
-   "probes": 73,
-   "availability": 84.93
+   "probes": 74,
+   "availability": 85.14
   },
   "door-b3-https": {
    "longest_outage_s": 8.8,
-   "probes": 73,
-   "availability": 84.93
+   "probes": 74,
+   "availability": 85.14
   },
   "vpn-staff-https": {
    "longest_outage_s": 15.3,
-   "probes": 49,
-   "availability": 61.22
+   "probes": 50,
+   "availability": 62.0
   }
  },
  "core_a_return": {
   "staff-https": {
-   "longest_outage_s": 10.4,
-   "probes": 111,
-   "availability": 88.29
+   "longest_outage_s": 12.0,
+   "probes": 520,
+   "availability": 97.12
   },
   "clinic-https": {
-   "longest_outage_s": 10.4,
-   "probes": 110,
-   "availability": 88.18
+   "longest_outage_s": 11.2,
+   "probes": 522,
+   "availability": 97.32
   },
   "ops-dns": {
-   "longest_outage_s": 7.2,
-   "probes": 122,
-   "availability": 92.62
+   "longest_outage_s": 9.6,
+   "probes": 529,
+   "availability": 97.73
   },
   "lab-internet": {
-   "longest_outage_s": 7.2,
-   "probes": 123,
-   "availability": 92.68
+   "longest_outage_s": 9.6,
+   "probes": 529,
+   "availability": 97.73
   },
   "door-b3-https": {
-   "longest_outage_s": 10.4,
-   "probes": 110,
-   "availability": 88.18
+   "longest_outage_s": 11.2,
+   "probes": 522,
+   "availability": 97.32
   },
   "vpn-staff-https": {
-   "longest_outage_s": 26.5,
-   "probes": 51,
-   "availability": 35.29
+   "longest_outage_s": 112.4,
+   "probes": 142,
+   "availability": 0.7
   }
  },
  "b3_uplink_cut": {
   "clinic-https": {
    "longest_outage_s": 8.8,
-   "probes": 16,
-   "availability": 31.25
+   "probes": 21,
+   "availability": 47.62
   },
   "lab-internet": {
-   "longest_outage_s": 8.0,
-   "probes": 19,
-   "availability": 47.37
+   "longest_outage_s": 8.8,
+   "probes": 21,
+   "availability": 47.62
   },
   "door-b3-https": {
-   "longest_outage_s": 8.8,
-   "probes": 16,
-   "availability": 31.25
+   "longest_outage_s": 8.0,
+   "probes": 24,
+   "availability": 58.33
   }
  },
  "b3_uplink_restored": {
   "clinic-https": {
-   "longest_outage_s": 8.0,
-   "probes": 48,
-   "availability": 79.17
+   "longest_outage_s": 8.8,
+   "probes": 345,
+   "availability": 96.81
   },
   "lab-internet": {
-   "longest_outage_s": 8.0,
-   "probes": 47,
-   "availability": 78.72
+   "longest_outage_s": 8.8,
+   "probes": 345,
+   "availability": 96.81
   },
   "door-b3-https": {
-   "longest_outage_s": 8.0,
-   "probes": 48,
-   "availability": 79.17
+   "longest_outage_s": 8.8,
+   "probes": 345,
+   "availability": 96.81
   }
  },
- "firewall_restore_by_ansible_s": 26.5,
+ "firewall_restore_by_ansible_s": 26.7,
  "db_restore": {
-  "restore_script_ms": 3843,
-  "rto_s": 4.1,
-  "backup": "campus_ops-20261129T013950Z.dump"
+  "restore_script_ms": 3765,
+  "rto_s": 4.0,
+  "backup": "campus_ops-20261129T020657Z.dump"
  },
  "siem_outage": {
   "buffered_alerts_delivered": 2,
-  "delivery_after_restart_s": 0.2
+  "delivery_after_restart_s": 0.1
  },
- "duration_s": 204.4
+ "duration_s": 349.4
 }
 ```
 
@@ -428,8 +436,8 @@ Note: Switch and door syslog is UDP: events sent while the manager is down are l
 
 ```json
 {
- "ansible_full_run_s": 216.4,
+ "ansible_full_run_s": 217.5,
  "ansible_hosts": 30,
- "duration_s": 438.3
+ "duration_s": 437.8
 }
 ```
