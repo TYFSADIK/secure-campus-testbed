@@ -226,7 +226,9 @@ def access_list(asset: str, p: Principal = Depends(principal)):
         people = c.execute("SELECT uid, badge, zones, hours, status FROM people WHERE badge IS NOT NULL").fetchall()
         zones = {z["id"]: z for z in c.execute("SELECT id, two_person, security FROM zones WHERE id = ANY(%s)",
                                                (controls,)).fetchall()}
-        c.execute("UPDATE assets SET last_seen=now() WHERE id=%s", (asset,))
+        c.execute("UPDATE assets SET last_seen=now(), status=CASE WHEN status='offline' THEN 'ok' ELSE status END WHERE id=%s",
+                  (asset,))
+        clear_alarm(c, asset, "offline", None, p.name)
     return {"door": asset, "issued": now().isoformat(), "zones": zones,
             "badges": {r["badge"]: {"uid": r["uid"], "badge": r["badge"], "status": r["status"], "hours": r["hours"],
                                     "zones": [z for z in r["zones"] if z in controls]} for r in people}}
@@ -252,10 +254,16 @@ def access_events(body: dict = Body(...), p: Principal = Depends(principal)):
                 title = {"forced": f"Door forced open: {e['zone']}", "held": f"Door held open: {e['zone']}"}.get(
                     e["result"], f"Disabled badge {e.get('badge')} presented at {e['zone']}")
                 level = 8 if e["result"] == "held" else 10
+                key = f"door:{p.asset}:{e['zone']}:{e['result']}:{e.get('reason')}:{e.get('badge')}"
+                dup = c.execute("SELECT id FROM incidents WHERE dedupe_key=%s AND ts > now() - interval '10 minutes'",
+                                (key,)).fetchone()
+                if dup:   # the same badge or door again: one incident, counted
+                    c.execute("""UPDATE incidents SET last_seen=now(), details = jsonb_set(details, '{repeats}',
+                                 to_jsonb(coalesce((details->>'repeats')::int,0)+1)) WHERE id=%s""", (dup["id"],))
+                    continue
                 inc = c.execute("""INSERT INTO incidents (source, rule_id, level, title, asset, zone, details, dedupe_key)
                                    VALUES ('door', %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-                                (e["result"], level, title, p.asset, e["zone"], json.dumps(e),
-                                 f"door:{p.asset}:{e['zone']}:{e['result']}:{e.get('badge')}")).fetchone()["id"]
+                                (e["result"], level, title, p.asset, e["zone"], json.dumps(e), key)).fetchone()["id"]
                 wo = open_work_order(c, title, "security", "P1" if level >= 10 else "P2", "door", p.name, p.asset, e["zone"])
                 c.execute("UPDATE incidents SET work_order=%s WHERE id=%s", (wo, inc))
                 audit(c, p.name, "incident.open", f"incident:{inc}", {"title": title, "wo": wo})
