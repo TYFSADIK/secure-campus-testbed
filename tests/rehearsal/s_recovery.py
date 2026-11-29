@@ -63,11 +63,12 @@ def outages(t0: float, t1: float) -> dict:
     return res
 
 
-def all_ok(names=None) -> bool:
+def all_ok(names=None, after: float = 0) -> bool:
+    """The last five probes of every watcher succeeded, and all were sent after `after`."""
     for name, (node, _, _) in WATCHERS.items():
         if names and name not in names:
             continue
-        rows = probe_rows(node, name)[-5:]
+        rows = [x for x in probe_rows(node, name) if x[0] > after][-5:]
         if len(rows) < 5 or any(st == "fail" for _, st in rows) or time.time() - rows[-1][0] > 3:
             return False
     return True
@@ -84,7 +85,7 @@ def recovery(r: Report):
     t0 = time.time()
     sh("core-a", f"for i in {CORE_LINKS}; do ip link set $i down; done")
     subprocess.run(["docker", "pause", "kp-core-a"], check=True)
-    v, t = wait(lambda: all_ok(), 120, every=1)
+    v, t = wait(lambda: all_ok(after=t0 + 1), 120, every=1)
     r.check("core-a powered off: core-b takes every gateway (VRRP) and STP reroutes all three buildings", v)
     time.sleep(5)
     _, vips = sh("core-b", "ip -4 -o addr | grep -c '\\.1/24'")
@@ -99,7 +100,7 @@ def recovery(r: Report):
     sh("core-a", f"for i in {CORE_LINKS}; do ip link set $i up; done; /opt/campus/net.sh")
     v, _ = wait(lambda: "10.60.20.1/" in sh("core-a", "ip -4 -o addr show br0.20")[1], 90, every=1)
     time.sleep(10)
-    wait(lambda: all_ok(), 90, every=1)
+    wait(lambda: all_ok(after=time.time() - 2), 90, every=1)
     r.check("core-a back: it takes the gateways back (preempt)", v)
     r.metric("core_a_return", outages(t1, time.time()))
 
@@ -107,14 +108,14 @@ def recovery(r: Report):
     time.sleep(5)
     t2 = time.time()
     sh("sw-b3", "ip link set u1 down")
-    v, _ = wait(lambda: all_ok(["clinic-https", "lab-internet", "door-b3-https"]), 90, every=1)
+    v, _ = wait(lambda: all_ok(["clinic-https", "lab-internet", "door-b3-https"], after=t2 + 1), 90, every=1)
     r.check("sw-b3 uplink to core-a cut: B3 traffic moves to the core-b uplink", v)
     r.metric("b3_uplink_cut", {k: x for k, x in outages(t2, time.time()).items()
                                if k in ("clinic-https", "lab-internet", "door-b3-https")})
     t3 = time.time()
     sh("sw-b3", "ip link set u1 up")
     time.sleep(15)
-    wait(lambda: all_ok(), 60, every=1)
+    wait(lambda: all_ok(after=t3 + 12), 60, every=1)
     r.metric("b3_uplink_restored", {k: x for k, x in outages(t3, time.time()).items()
                                     if k in ("clinic-https", "lab-internet", "door-b3-https")})
 

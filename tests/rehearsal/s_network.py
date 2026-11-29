@@ -215,6 +215,9 @@ def vpn(r: Report):
         _, out = sh(peer, "wg show wg0 latest-handshakes | awk '{print $2}'")
         age = time.time() - int(out or 0)
         r.check(f"{peer}: WireGuard handshake with the core in the last 3 minutes", age < 180, int(age))
+        _, ep = sh(peer, "wg show wg0 endpoints | awk '{print $2}'")
+        r.check(f"{peer}: still talking to the shared WAN address, so it follows a core failover",
+                ep.startswith(MODEL["core"]["wan"]["vip"] + ":"), ep)
     for core in ("core-a", "core-b"):
         _, out = sh(core, "wg show wg0 latest-handshakes | awk '$2>0' | wc -l")
         r.metric(f"{core}_active_vpn_peers", int(out))

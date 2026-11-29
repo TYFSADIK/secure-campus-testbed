@@ -170,7 +170,11 @@ def physical(r: Report):
     t0 = time.time()
     sh("door-b3", "curl -s -XPOST localhost:8080/force -d '{\"zone\": \"B3-MAG\"}'")
     sh("door-b2", "curl -s -XPOST localhost:8080/held -d '{\"zone\": \"B2-QRA\"}'")
-    inc, t = wait(lambda: len([i for i in incidents_since(inc0) if i["source"] == "door"]) >= 2 and incidents_since(inc0), 30)
+    def both():
+        rows = incidents_since(inc0)
+        titles = " ".join(i["title"] for i in rows)
+        return rows if "forced" in titles and "held" in titles else None
+    inc, t = wait(both, 30)
     titles = [i["title"] for i in inc or []]
     r.check("forced magazine door and held QRA door both become incidents with work orders",
             any("forced" in x for x in titles) and any("held" in x for x in titles), titles)
