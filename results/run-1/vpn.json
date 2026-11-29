@@ -1,22 +1,37 @@
 {
  "scenario": "vpn",
- "passed": 6,
- "total": 6,
+ "passed": 9,
+ "total": 9,
  "checks": [
   {
    "check": "vpn-staff: WireGuard handshake with the core in the last 3 minutes",
    "pass": true,
-   "evidence": 90
+   "evidence": 51
+  },
+  {
+   "check": "vpn-staff: still talking to the shared WAN address, so it follows a core failover",
+   "pass": true,
+   "evidence": "203.0.113.1:51820"
   },
   {
    "check": "vpn-contractor: WireGuard handshake with the core in the last 3 minutes",
    "pass": true,
-   "evidence": 104
+   "evidence": 107
+  },
+  {
+   "check": "vpn-contractor: still talking to the shared WAN address, so it follows a core failover",
+   "pass": true,
+   "evidence": "203.0.113.1:51820"
   },
   {
    "check": "vpn-admin: WireGuard handshake with the core in the last 3 minutes",
    "pass": true,
-   "evidence": 108
+   "evidence": 113
+  },
+  {
+   "check": "vpn-admin: still talking to the shared WAN address, so it follows a core failover",
+   "pass": true,
+   "evidence": "203.0.113.1:51820"
   },
   {
    "check": "bms-contractor over VPN: Modbus read and setpoint write to the B1 air handler work",
@@ -37,7 +52,7 @@
  "metrics": {
   "core-a_active_vpn_peers": 3,
   "core-b_active_vpn_peers": 3,
-  "duration_s": 2.5
+  "duration_s": 2.7
  },
  "notes": []
 }

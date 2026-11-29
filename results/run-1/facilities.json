@@ -1,7 +1,7 @@
 {
  "scenario": "facilities",
- "passed": 28,
- "total": 29,
+ "passed": 26,
+ "total": 27,
  "checks": [
   {
    "check": "vaccine fridge at 9.4 C (limit 2-8): critical alarm in the clinic",
@@ -99,9 +99,18 @@
    "evidence": null
   },
   {
-   "check": "contractor sees no work orders that are not theirs",
-   "pass": false,
-   "evidence": 2
+   "check": "contractor sees only work orders assigned to them",
+   "pass": true,
+   "evidence": [
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract"
+   ]
   },
   {
    "check": "contractor can work the boiler order in B3-PLANT but not one in the B1 lobby (403)",
@@ -113,21 +122,8 @@
   },
   {
    "check": "overdue inspections are listed",
-   "pass": true,
-   "evidence": 6
-  },
-  {
-   "check": "technician records 'Foam fire suppression test': next due date moves 180 days ahead",
-   "pass": true,
-   "evidence": {
-    "id": 9,
-    "next_due": "2027-05-28T00:28:15.800842+00:00"
-   }
-  },
-  {
-   "check": "a failed inspection opens a corrective work order",
-   "pass": true,
-   "evidence": null
+   "pass": false,
+   "evidence": []
   },
   {
    "check": "a viewer cannot record inspections (403)",
@@ -135,12 +131,12 @@
    "evidence": 403
   },
   {
-   "check": "audit chain verifies (343 entries)",
+   "check": "audit chain verifies (778 entries)",
    "pass": true,
    "evidence": {
     "ok": true,
-    "entries": 343,
-    "head": "156b6ccc81ae2b5308485a1a640bd9443fb518352b637f7f6c373d6bda60ee1a"
+    "entries": 778,
+    "head": "2103258111b29ef70f7f890837f49aa80c89bf057e58c990721f4b85b1a1150c"
    }
   },
   {
@@ -157,8 +153,8 @@
    "pass": true,
    "evidence": {
     "ok": true,
-    "entries": 343,
-    "head": "156b6ccc81ae2b5308485a1a640bd9443fb518352b637f7f6c373d6bda60ee1a"
+    "entries": 778,
+    "head": "2103258111b29ef70f7f890837f49aa80c89bf057e58c990721f4b85b1a1150c"
    }
   },
   {
@@ -168,96 +164,91 @@
   }
  ],
  "metrics": {
-  "fridge_breach_to_alarm_s": 5.48,
-  "silence_to_offline_alarm_s": 31.49,
+  "fridge_breach_to_alarm_s": 0.63,
+  "silence_to_offline_alarm_s": 26.78,
   "mains_loss_to_generator_failed_s": 3.73,
-  "audit_entries": 343,
+  "audit_entries": 778,
   "lifecycle": {
    "work_orders": [
     {
      "status": "assigned",
      "priority": "P4",
-     "n": 2
+     "n": 5
     },
     {
      "status": "closed",
      "priority": "P3",
-     "n": 2
+     "n": 5
     },
     {
      "status": "completed",
      "priority": "P3",
-     "n": 4
+     "n": 8
     },
     {
      "status": "in_progress",
      "priority": "P3",
-     "n": 2
+     "n": 5
     },
     {
      "status": "open",
      "priority": "P1",
-     "n": 72
+     "n": 179
     },
     {
      "status": "open",
      "priority": "P2",
-     "n": 24
-    },
-    {
-     "status": "open",
-     "priority": "P3",
-     "n": 4
+     "n": 44
     }
    ],
    "mttr_s": [
     {
      "priority": "P3",
-     "s": 2566.7,
-     "n": 6
+     "s": 3378.7,
+     "n": 13
     }
    ],
    "inspections": {
     "total": 19,
-    "in_date": 15
+    "in_date": 19
    },
    "access": [
     {
      "result": "granted",
-     "n": 67
+     "n": 188
     },
     {
      "result": "forced",
-     "n": 2
+     "n": 6
     },
     {
      "result": "denied",
-     "n": 34
+     "n": 94
     },
     {
      "result": "held",
-     "n": 2
+     "n": 6
     },
     {
      "result": "pending",
-     "n": 3
+     "n": 7
     }
    ],
    "alarms": [
     {
-     "kind": "offline",
-     "open": 3,
-     "total": 18
-    },
-    {
      "kind": "mains_lost",
      "open": 0,
-     "total": 2
+     "total": 5
     },
     {
      "kind": "threshold",
      "open": 0,
-     "total": 4
+     "total": 10
+    },
+    {
+     "kind": "offline",
+     "open": 0,
+     "total": 29
     },
     {
      "kind": "generator_failed",
@@ -266,7 +257,7 @@
     }
    ]
   },
-  "duration_s": 58.8
+  "duration_s": 49.0
  },
  "notes": []
 }

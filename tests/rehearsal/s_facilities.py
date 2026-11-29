@@ -69,6 +69,8 @@ def facilities(r: Report):
     override("meter-b3", {})
     v, _ = wait(lambda: not alarm("KP-B3-METER-01", "mains_lost"), 40)
     r.check("feeder restored: mains alarm cleared", v)
+    v, _ = wait(lambda: not alarm("KP-B3-GEN-01", "generator_failed"), 30)
+    r.check("generator running and mains back: generator alarm cleared", v)
     override("gen-b3", {})
 
     # work-order lifecycle and role checks
@@ -107,7 +109,9 @@ def facilities(r: Report):
     r.check("contractor can work the boiler order in B3-PLANT but not one in the B1 lobby (403)", c1 == 200 and c2 == 403,
             [c1, c2])
 
-    # inspections
+    # inspections: make two of them overdue (time passing), as earlier runs may have done them all
+    sh("db", "su postgres -c \"psql -tA -d campus_ops -c \\\"UPDATE inspections SET next_due = now() - interval '1 day' "
+             "WHERE id IN (SELECT id FROM inspections ORDER BY id LIMIT 2)\\\"\"")
     code, due = api("GET", "/api/inspections?due=true", TECH)
     r.check("overdue inspections are listed", code == 200 and len(due) > 0, len(due) if due else due)
     if due:

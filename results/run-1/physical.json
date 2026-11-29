@@ -7,8 +7,8 @@
    "check": "door: security officer into the operations floor -> granted (authorized)",
    "pass": true,
    "evidence": {
-    "seq": 101,
-    "ts": "2026-11-29T01:03:27.786391+00:00",
+    "seq": 163,
+    "ts": "2026-11-29T01:36:13.049190+00:00",
     "zone": "B2-OPS",
     "badge": "0453",
     "uid": "j.tremblay",
@@ -20,8 +20,8 @@
    "check": "door: facility manager has no OPS clearance -> denied (not_authorized)",
    "pass": true,
    "evidence": {
-    "seq": 102,
-    "ts": "2026-11-29T01:03:27.852127+00:00",
+    "seq": 164,
+    "ts": "2026-11-29T01:36:13.119748+00:00",
     "zone": "B2-OPS",
     "badge": "0451",
     "uid": "a.moreau",
@@ -33,8 +33,8 @@
    "check": "door: unknown badge -> denied (unknown_badge)",
    "pass": true,
    "evidence": {
-    "seq": 103,
-    "ts": "2026-11-29T01:03:27.898302+00:00",
+    "seq": 165,
+    "ts": "2026-11-29T01:36:13.158212+00:00",
     "zone": "B2-OPS",
     "badge": "9999",
     "uid": null,
@@ -46,8 +46,8 @@
    "check": "door: former employee's badge -> denied (badge_disabled)",
    "pass": true,
    "evidence": {
-    "seq": 104,
-    "ts": "2026-11-29T01:03:27.936807+00:00",
+    "seq": 166,
+    "ts": "2026-11-29T01:36:13.195060+00:00",
     "zone": "B2-OPS",
     "badge": "0459",
     "uid": "former.emp",
@@ -59,8 +59,8 @@
    "check": "door: clinic staff into the clinic -> granted (authorized)",
    "pass": true,
    "evidence": {
-    "seq": 52,
-    "ts": "2026-11-29T01:03:27.987898+00:00",
+    "seq": 86,
+    "ts": "2026-11-29T01:36:13.241966+00:00",
     "zone": "B3-CLINIC",
     "badge": "0454",
     "uid": "s.nguyen",
@@ -72,8 +72,8 @@
    "check": "door: clinic staff not cleared for the lab -> denied (not_authorized)",
    "pass": true,
    "evidence": {
-    "seq": 53,
-    "ts": "2026-11-29T01:03:28.041930+00:00",
+    "seq": 87,
+    "ts": "2026-11-29T01:36:13.283776+00:00",
     "zone": "B3-LAB",
     "badge": "0454",
     "uid": "s.nguyen",
@@ -102,8 +102,6 @@
    "check": "forced magazine door and held QRA door both become incidents with work orders",
    "pass": true,
    "evidence": [
-    "Disabled badge 0459 presented at B2-OPS",
-    "KP door: badge 0453 denied repeatedly",
     "Door forced open: B3-MAG",
     "Door held open: B2-QRA"
    ]
@@ -148,10 +146,10 @@
   }
  ],
  "metrics": {
-  "door_event_to_incident_s": 1.22,
-  "suspension_to_door_s": 6.49,
+  "door_event_to_incident_s": 1.2,
+  "suspension_to_door_s": 3.33,
   "outage_queue_drain_s": 0.06,
-  "duration_s": 55.0
+  "duration_s": 51.0
  },
  "notes": []
 }

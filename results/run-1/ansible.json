@@ -1,21 +1,21 @@
 {
  "scenario": "ansible",
- "passed": 0,
+ "passed": 1,
  "total": 1,
  "checks": [
   {
    "check": "second Ansible run over all 30 hosts changes nothing and fails nothing",
-   "pass": false,
+   "pass": true,
    "evidence": {
-    "changed": 3,
+    "changed": 0,
     "failed": 0
    }
   }
  ],
  "metrics": {
-  "ansible_full_run_s": 219.3,
+  "ansible_full_run_s": 216.4,
   "ansible_hosts": 30,
-  "duration_s": 440.7
+  "duration_s": 438.3
  },
  "notes": []
 }

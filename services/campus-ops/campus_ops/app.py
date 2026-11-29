@@ -554,6 +554,8 @@ def sweep():
             genid = next(k for k, v in MODEL["assets"].items() if v["type"] == "generator")
             open_alarm(c, meter, "mains_lost", None, 0, "feeder at 0%", "warning", "Mains power lost: B3 utilities plant",
                        "P2", "system")
+            if st == "on_generator":
+                clear_alarm(c, genid, "generator_failed", None, "system")
             if st == "generator_failed":
                 open_alarm(c, genid, "generator_failed", None, gen or 0, "not running 20s after mains loss", "critical",
                            "Generator failed to start after mains loss", "P1", "system")
@@ -561,6 +563,8 @@ def sweep():
             for k, v in MODEL["assets"].items():
                 if v["type"] == "power-meter":
                     clear_alarm(c, k, "mains_lost", None, "system")
+                if v["type"] == "generator":
+                    clear_alarm(c, k, "generator_failed", None, "system")
         # overdue inspections -> one work order each
         for ins in c.execute("""SELECT i.id, i.name, i.asset FROM inspections i
                                 WHERE i.next_due <= now() AND i.work_order IS NULL""").fetchall():

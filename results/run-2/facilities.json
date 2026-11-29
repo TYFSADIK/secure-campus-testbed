@@ -1,6 +1,6 @@
 {
  "scenario": "facilities",
- "passed": 28,
+ "passed": 29,
  "total": 29,
  "checks": [
   {
@@ -30,7 +30,7 @@
   },
   {
    "check": "it reports again: offline alarm cleared",
-   "pass": false,
+   "pass": true,
    "evidence": null
   },
   {
@@ -99,9 +99,20 @@
    "evidence": null
   },
   {
-   "check": "contractor sees no work orders that are not theirs",
+   "check": "contractor sees only work orders assigned to them",
    "pass": true,
-   "evidence": []
+   "evidence": [
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract",
+    "t.contract"
+   ]
   },
   {
    "check": "contractor can work the boiler order in B3-PLANT but not one in the B1 lobby (403)",
@@ -114,14 +125,14 @@
   {
    "check": "overdue inspections are listed",
    "pass": true,
-   "evidence": 8
+   "evidence": 2
   },
   {
-   "check": "technician records 'Switchgear infrared scan': next due date moves 365 days ahead",
+   "check": "technician records 'Fire extinguisher visual check': next due date moves 30 days ahead",
    "pass": true,
    "evidence": {
-    "id": 13,
-    "next_due": "2027-11-28T23:54:36.785946+00:00"
+    "id": 1,
+    "next_due": "2026-12-29T01:50:02.565441+00:00"
    }
   },
   {
@@ -135,12 +146,12 @@
    "evidence": 403
   },
   {
-   "check": "audit chain verifies (179 entries)",
+   "check": "audit chain verifies (812 entries)",
    "pass": true,
    "evidence": {
     "ok": true,
-    "entries": 179,
-    "head": "f3e66673ce974423804c436fc2e4c24863735547c7d0ff33339f661a33da9f53"
+    "entries": 812,
+    "head": "ca09d4edfb0e2c1530e477da77425d29d019ec968b35115e4560e81001eb429f"
    }
   },
   {
@@ -157,8 +168,8 @@
    "pass": true,
    "evidence": {
     "ok": true,
-    "entries": 179,
-    "head": "f3e66673ce974423804c436fc2e4c24863735547c7d0ff33339f661a33da9f53"
+    "entries": 812,
+    "head": "ca09d4edfb0e2c1530e477da77425d29d019ec968b35115e4560e81001eb429f"
    }
   },
   {
@@ -168,96 +179,91 @@
   }
  ],
  "metrics": {
-  "fridge_breach_to_alarm_s": 0.06,
-  "silence_to_offline_alarm_s": 31.65,
-  "mains_loss_to_generator_failed_s": 23.87,
-  "audit_entries": 179,
+  "fridge_breach_to_alarm_s": 0.65,
+  "silence_to_offline_alarm_s": 34.83,
+  "mains_loss_to_generator_failed_s": 8.52,
+  "audit_entries": 812,
   "lifecycle": {
    "work_orders": [
     {
      "status": "assigned",
      "priority": "P4",
-     "n": 1
+     "n": 6
     },
     {
      "status": "closed",
      "priority": "P3",
-     "n": 1
+     "n": 6
     },
     {
      "status": "completed",
      "priority": "P3",
-     "n": 2
+     "n": 8
     },
     {
      "status": "in_progress",
      "priority": "P3",
-     "n": 1
+     "n": 6
     },
     {
      "status": "open",
      "priority": "P1",
-     "n": 35
+     "n": 181
     },
     {
      "status": "open",
      "priority": "P2",
-     "n": 12
-    },
-    {
-     "status": "open",
-     "priority": "P3",
-     "n": 6
+     "n": 47
     }
    ],
    "mttr_s": [
     {
      "priority": "P3",
-     "s": 1893.7,
-     "n": 3
+     "s": 3137.4,
+     "n": 14
     }
    ],
    "inspections": {
     "total": 19,
-    "in_date": 13
+    "in_date": 19
    },
    "access": [
     {
      "result": "granted",
-     "n": 39
+     "n": 188
     },
     {
      "result": "forced",
-     "n": 1
+     "n": 6
     },
     {
      "result": "denied",
-     "n": 19
+     "n": 94
     },
     {
      "result": "held",
-     "n": 1
+     "n": 6
     },
     {
      "result": "pending",
-     "n": 2
+     "n": 7
     }
    ],
    "alarms": [
     {
      "kind": "mains_lost",
      "open": 0,
-     "total": 1
+     "total": 6
     },
     {
      "kind": "threshold",
      "open": 0,
-     "total": 2
+     "total": 12
     },
     {
      "kind": "offline",
-     "open": 5,
-     "total": 9
+     "open": 0,
+     "total": 30
     },
     {
      "kind": "generator_failed",
@@ -266,7 +272,7 @@
     }
    ]
   },
-  "duration_s": 111.2
+  "duration_s": 68.0
  },
  "notes": []
 }

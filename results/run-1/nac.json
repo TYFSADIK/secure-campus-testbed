@@ -1,7 +1,7 @@
 {
  "scenario": "nac",
- "passed": 18,
- "total": 21,
+ "passed": 22,
+ "total": 22,
  "checks": [
   {
    "check": "every port in its expected VLAN (21 ports: 802.1X, MAB, guest, quarantine, static)",
@@ -60,8 +60,8 @@
   },
   {
    "check": "the real door controller keeps its PHYSEC VLAN",
-   "pass": false,
-   "evidence": 999
+   "pass": true,
+   "evidence": 72
   },
   {
    "check": "Wazuh raises rule 100104 (level 12, MAC spoofing)",
@@ -71,7 +71,7 @@
   {
    "check": "rogue cloning the B3 meter's MAC on a B2 port: MAB rejected (entry bound to sw-b3:p4)",
    "pass": true,
-   "evidence": "{\"kp_source\":\"radius\",\"server\":\"radius-1\",\"result\":\"accept\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b3:p4\",\"mac\":\"02-4B-50-A9-16-1E\",\"vlan\":\"63\"}\n{\"kp_source\":\"radius\",\"server\":\"radius-1\",\"result\":\"reject\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b2:p5\",\"mac\":\"02-4B-50-A9-16-1E\",\"reason\":\"unknown identity\"}"
+   "evidence": "urce\":\"radius\",\"server\":\"radius-1\",\"result\":\"reject\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b2:p5\",\"mac\":\"02-4B-50-A9-16-1E\",\"reason\":\"unknown identity\"}\n{\"kp_source\":\"radius\",\"server\":\"radius-1\",\"result\":\"reject\",\"user\":\"024b50a9161e\",\"nas\":\"sw-b2:p5\",\"mac\":\"02-4B-50-A9-16-1E\",\"reason\":\"unknown identity\"}"
   },
   {
    "check": "the real meter is unaffected",
@@ -85,8 +85,8 @@
   },
   {
    "check": "both RADIUS servers down: a new login fails closed (quarantine)",
-   "pass": false,
-   "evidence": 50
+   "pass": true,
+   "evidence": 999
   },
   {
    "check": "both down: already-authorised ports keep their VLAN (staff-1 still STAFF)",
@@ -104,12 +104,18 @@
    "evidence": null
   },
   {
-   "check": "rogue bridge sending BPDUs on sw-b2 p5: BPDU guard disables the port",
-   "pass": false,
+   "check": "rogue bridge claiming STP root on sw-b2 p5: BPDU guard disables the port",
+   "pass": true,
+   "evidence": "state disabled"
+  },
+  {
+   "check": "the campus root bridge is unchanged (sw-b1 still forwards to core-a)",
+   "pass": true,
    "evidence": "state forwarding"
   }
  ],
  "metrics": {
+  "wait_for_baseline_s": 0.1,
   "ports_by_method": {
    "dot1x": 5,
    "mab": 9,
@@ -117,12 +123,14 @@
    "static": 5,
    "quarantine": 1
   },
-  "dot1x_time_to_vlan_s": 31.63,
-  "dot1x_time_to_address_s": 33.29,
-  "duplicate_mac_detect_s": 5.27,
-  "radius_failover_auth_s": 4.03,
-  "recovery_after_radius_back_s": 0.11,
-  "duration_s": 135.1
+  "dot1x_time_to_vlan_s": 31.54,
+  "dot1x_time_to_address_s": 33.17,
+  "dot1x_login_to_vlan_s": 1.46,
+  "duplicate_mac_detect_s": 4.71,
+  "radius_failover_auth_s": 3.97,
+  "no_radius_to_quarantine_s": 60.7,
+  "recovery_after_radius_back_s": 1.43,
+  "duration_s": 187.0
  },
  "notes": []
 }
