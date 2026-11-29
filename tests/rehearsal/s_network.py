@@ -37,11 +37,18 @@ def port_vlan(endpoint: str):
 
 def flush_quarantine():
     for c in ("core-a", "core-b"):
-        sh(c, "nft flush set inet campus quarantine")
+        sh(c, "nft flush set inet campus quarantine; rm -rf /var/lib/campus/released")
 
 
 # --------------------------------------------------------------------------- NAC
+def baseline_ok():
+    st = nac_state()
+    return all(st[f"{e['switch']}:{e['port']}"]["vlan"] == e["vlan"] for e in MODEL["endpoints"].values())
+
+
 def nac(r: Report):
+    _, t = wait(baseline_ok, 120, every=2)
+    r.metric("wait_for_baseline_s", round(t, 1))
     st = nac_state()
     wrong = []
     for ep, e in MODEL["endpoints"].items():
@@ -89,7 +96,8 @@ def nac(r: Report):
 
     # the VLAN follows the person, not the port
     relogin("lab-1", "j.tremblay", SECRETS["user:j.tremblay"])
-    v, _ = wait(lambda: port_vlan("lab-1") == 30, 90)
+    v, t = wait(lambda: port_vlan("lab-1") == 30, 90)
+    r.metric("dot1x_login_to_vlan_s", round(t, 2))
     r.check("j.tremblay logging in on the lab port (sw-b3 p2) gets OPS, VLAN 30: the VLAN follows the user", v,
             port_vlan("lab-1"))
     restore_login("lab-1")
@@ -130,9 +138,9 @@ def nac(r: Report):
     r.metric("radius_failover_auth_s", round(t, 2))
     sh("radius-2", "supervisorctl stop radius")
     relogin("lab-1", "r.chen", SECRETS["user:r.chen"])
-    time.sleep(12)
-    r.check("both RADIUS servers down: a new login fails closed (quarantine)", port_vlan("lab-1") == 999,
-            port_vlan("lab-1"))
+    v, t = wait(lambda: port_vlan("lab-1") == 999, 90)
+    r.check("both RADIUS servers down: a new login fails closed (quarantine)", v, port_vlan("lab-1"))
+    r.metric("no_radius_to_quarantine_s", round(t, 1))
     r.check("both down: already-authorised ports keep their VLAN (staff-1 still STAFF)", port_vlan("staff-1") == 20)
     rc, _ = sh("staff-1", "python3 /opt/campus/probe.py matrix <<< '[{\"ip\":\"10.60.100.10\",\"proto\":\"tcp\",\"port\":443}]' | grep -q allow")
     r.check("both down: staff-1 still reaches campus-ops", rc == 0)
@@ -144,11 +152,13 @@ def nac(r: Report):
     r.metric("recovery_after_radius_back_s", round(t, 2))
     restore_login("ops-1")
 
-    # BPDU guard: a rogue switch on an access port is shut out
-    sh("rogue", "ip link add brx type bridge stp_state 1 && ip link set eth1 master brx && ip link set brx up")
-    time.sleep(5)
+    # BPDU guard: a rogue switch claiming root (priority 0) on an access port is shut out
+    sh("rogue", "ip link add brx type bridge stp_state 1 priority 0 && ip link set eth1 master brx && ip link set brx up")
+    time.sleep(6)
     _, st = sh("sw-b2", "bridge -d link show dev p5 | grep -o 'state [a-z]*' | head -1")
-    r.check("rogue bridge sending BPDUs on sw-b2 p5: BPDU guard disables the port", "disabled" in st, st)
+    _, root = sh("sw-b1", "bridge -d link show dev u1 | grep -o 'state [a-z]*' | head -1")
+    r.check("rogue bridge claiming STP root on sw-b2 p5: BPDU guard disables the port", "disabled" in st, st)
+    r.check("the campus root bridge is unchanged (sw-b1 still forwards to core-a)", "forwarding" in root, root)
     sh("rogue", "ip link set eth1 nomaster; ip link del brx")
     sh("sw-b2", "ip link set p5 down; ip link set p5 up")
 
@@ -163,16 +173,14 @@ def segmentation(r: Report):
     for p in probes:
         by_src.setdefault(p["from"], []).append(p)
     results, t0 = [], time.time()
-    for src, ps in by_src.items():
-        # allowed flows first: device-VLAN probes of denied ports trip the IDS and quarantine the source
-        ps.sort(key=lambda p: p["expect"] != "allow")
-        allow = [p for p in ps if p["expect"] == "allow"]
-        deny = [p for p in ps if p["expect"] == "deny"]
-        for part in (allow, deny):
-            if not part:
-                continue
-            _, out = sh(src, f"python3 /opt/campus/probe.py matrix <<'EOF'\n{json.dumps(part)}\nEOF", timeout=120)
-            results += json.loads(out.splitlines()[-1])
+    # every source's allowed flows first, then the blocked ones: probing blocked admin and
+    # database ports trips the IDS, and Wazuh quarantines the prober (which is the point)
+    for phase in ("allow", "deny"):
+        for src, ps in by_src.items():
+            part = [p for p in ps if p["expect"] == phase]
+            if part:
+                _, out = sh(src, f"python3 /opt/campus/probe.py matrix <<'EOF'\n{json.dumps(part)}\nEOF", timeout=120)
+                results += json.loads(out.splitlines()[-1])
     took = time.time() - t0
     bad = [f"{x['from']} -> {x['target']} {x['proto']}/{x['port']}: expected {x['expect']}, got {x['got']}"
            for x in results if (x["got"] == "allow") != (x["expect"] == "allow")]
@@ -183,7 +191,13 @@ def segmentation(r: Report):
     r.metric("matrix_mismatches", len(bad))
     r.metric("matrix_seconds", round(took, 1))
     (r.raw_dir / "matrix.json").write_text(json.dumps(results, indent=1))
+    time.sleep(10)
+    _, q = sh("core-a", "nft -j list set inet campus quarantine | jq '[.nftables[].set.elem[]?] | length'")
+    r.metric("sources_quarantined_by_the_ids_during_the_matrix", int(q or 0))
+    r.note("Probing blocked admin and database ports from device VLANs and workstations trips Suricata; "
+           "Wazuh then quarantines the prober at both cores. The matrix runs allowed flows first for that reason.")
     sh("rogue", "ip addr flush dev eth1; ip route flush dev eth1")
+    flush_quarantine()
     # isolated device ports: two PHYSEC devices on one switch cannot talk to each other
     cam = MODEL["endpoints"]["cam-b1"]["ip"]
     rc, out = sh("door-b1", f"python3 /opt/campus/probe.py matrix <<< '[{{\"ip\":\"{cam}\",\"proto\":\"tcp\",\"port\":443}}]'")

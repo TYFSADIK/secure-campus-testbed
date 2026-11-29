@@ -189,11 +189,9 @@ def post_readings(body: dict = Body(...), p: Principal = Depends(principal)):
     actor = p.name
     with db() as c:
         a, prof = zone_profile(c, asset)
-        was_offline = a["status"] == "offline"
         c.execute("UPDATE assets SET last_seen=now(), status=CASE WHEN status='offline' THEN 'ok' ELSE status END WHERE id=%s",
                   (asset,))
-        if was_offline:
-            clear_alarm(c, asset, "offline", None, actor)
+        clear_alarm(c, asset, "offline", None, actor)
         for metric, value in readings.items():
             value = float(value)
             c.execute("INSERT INTO readings (asset, metric, value) VALUES (%s,%s,%s)", (asset, metric, value))
@@ -211,11 +209,9 @@ def post_readings(body: dict = Body(...), p: Principal = Depends(principal)):
 def heartbeat(p: Principal = Depends(principal)):
     p.need("device.report")
     with db() as c:
-        a = c.execute("SELECT status FROM assets WHERE id=%s", (p.asset,)).fetchone()
         c.execute("UPDATE assets SET last_seen=now(), status=CASE WHEN status='offline' THEN 'ok' ELSE status END WHERE id=%s",
                   (p.asset,))
-        if a and a["status"] == "offline":
-            clear_alarm(c, p.asset, "offline", None, p.name)
+        clear_alarm(c, p.asset, "offline", None, p.name)
     return {"ok": True}
 
 
@@ -292,12 +288,13 @@ def wazuh_alert(alert: dict = Body(...), p: Principal = Depends(principal)):
     data = alert.get("data", {})
     src = data.get("src_ip") or data.get("srcip")
     level = int(rule.get("level", 0))
-    key = f"wazuh:{rule.get('id')}:{src or data.get('mac') or data.get('port') or ''}"
+    sid = (data.get("alert") or {}).get("signature_id", "")
+    key = f"wazuh:{rule.get('id')}:{sid}:{src or data.get('mac') or data.get('port') or ''}"
     with db() as c:
         dup = c.execute("SELECT id FROM incidents WHERE dedupe_key=%s AND ts > now() - interval '10 minutes'",
                         (key,)).fetchone()
         if dup:
-            c.execute("UPDATE incidents SET details = jsonb_set(details, '{repeats}', to_jsonb(coalesce((details->>'repeats')::int,0)+1)) WHERE id=%s",
+            c.execute("UPDATE incidents SET last_seen = now(), details = jsonb_set(details, '{repeats}', to_jsonb(coalesce((details->>'repeats')::int,0)+1)) WHERE id=%s",
                       (dup["id"],))
             return {"incident": dup["id"], "deduplicated": True}
         a = asset_for_ip(c, src)
@@ -522,7 +519,9 @@ def sweep():
     """Offline devices, utilities, overdue inspections. Every 5 s."""
     with db() as c:
         stale = c.execute("""SELECT id FROM assets WHERE networked AND type NOT IN ('switch','core-firewall')
-                             AND status <> 'offline' AND last_seen IS NOT NULL AND last_seen < now() - %s * interval '1 second'""",
+                             AND last_seen IS NOT NULL AND last_seen < now() - %s * interval '1 second'
+                             AND NOT EXISTS (SELECT 1 FROM alarms al WHERE al.asset = assets.id AND al.kind = 'offline'
+                                             AND al.cleared IS NULL)""",
                           (OFFLINE_AFTER,)).fetchall()
         for a in stale:
             c.execute("UPDATE assets SET status='offline' WHERE id=%s", (a["id"],))

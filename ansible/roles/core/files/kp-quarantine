@@ -4,16 +4,19 @@ set for 10 minutes. Runs on both cores, so the block survives a gateway failover
 Speaks the Wazuh 4.x active-response protocol (check_keys handshake for 'add')."""
 import datetime
 import json
+import os
 import shutil
+import time
 import subprocess
 import sys
 
 LOG = "/var/log/campus/quarantine.log"
+RELEASED = "/var/lib/campus/released"   # kp-release marks an operator release here
 
 
 def log(msg):
     with open(LOG, "a") as f:
-        f.write(f"{datetime.datetime.now().isoformat(timespec='seconds')} {msg}\n")
+        f.write(f"{datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds')} {msg}\n")
 
 
 def main():
@@ -26,12 +29,26 @@ def main():
                           "command": "check_keys", "parameters": {"keys": [src]}}), flush=True)
         reply = json.loads(sys.stdin.readline() or "{}")
         if reply.get("command") != "continue":
-            log(f"already active for {src}")
-            return
+            # Wazuh believes the block is active; make sure the core agrees (adding an
+            # element that is already there is harmless). Its timeout is not extended.
+            r = subprocess.run(["nft", "get", "element", "inet", "campus", "quarantine", f"{{ {src} }}"],
+                               capture_output=True)
+            if r.returncode == 0:
+                log(f"already active for {src}")
+                return
+            marker = os.path.join(RELEASED, src)
+            if os.path.exists(marker) and time.time() - os.path.getmtime(marker) < 600:
+                log(f"released by an operator, not re-blocking {src}")
+                return
+            log(f"re-asserting block for {src}")
     if not src.startswith("10.60.") or src.startswith("10.60.100.") or not shutil.which("nft"):
         log(f"ignore {cmd} '{src}'")
         return
     if cmd == "add":
+        try:
+            os.unlink(os.path.join(RELEASED, src))
+        except OSError:
+            pass
         r = subprocess.run(["nft", "add", "element", "inet", "campus", "quarantine", f"{{ {src} timeout 10m }}"],
                            capture_output=True, text=True)
         log(f"quarantined {src} rule={msg['parameters']['alert'].get('rule', {}).get('id')} rc={r.returncode} {r.stderr.strip()}")

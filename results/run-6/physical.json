@@ -1,0 +1,156 @@
+{
+ "scenario": "physical",
+ "passed": 16,
+ "total": 16,
+ "checks": [
+  {
+   "check": "door: security officer into the operations floor -> granted (authorized)",
+   "pass": true,
+   "evidence": {
+    "seq": 8,
+    "ts": "2026-11-28T23:43:32.101463+00:00",
+    "zone": "B2-OPS",
+    "badge": "0453",
+    "uid": "j.tremblay",
+    "result": "granted",
+    "reason": "authorized"
+   }
+  },
+  {
+   "check": "door: facility manager has no OPS clearance -> denied (not_authorized)",
+   "pass": true,
+   "evidence": {
+    "seq": 9,
+    "ts": "2026-11-28T23:43:32.166986+00:00",
+    "zone": "B2-OPS",
+    "badge": "0451",
+    "uid": "a.moreau",
+    "result": "denied",
+    "reason": "not_authorized"
+   }
+  },
+  {
+   "check": "door: unknown badge -> denied (unknown_badge)",
+   "pass": true,
+   "evidence": {
+    "seq": 10,
+    "ts": "2026-11-28T23:43:32.212333+00:00",
+    "zone": "B2-OPS",
+    "badge": "9999",
+    "uid": null,
+    "result": "denied",
+    "reason": "unknown_badge"
+   }
+  },
+  {
+   "check": "door: former employee's badge -> denied (badge_disabled)",
+   "pass": true,
+   "evidence": {
+    "seq": 11,
+    "ts": "2026-11-28T23:43:32.262382+00:00",
+    "zone": "B2-OPS",
+    "badge": "0459",
+    "uid": "former.emp",
+    "result": "denied",
+    "reason": "badge_disabled"
+   }
+  },
+  {
+   "check": "door: clinic staff into the clinic -> granted (authorized)",
+   "pass": true,
+   "evidence": {
+    "seq": 1,
+    "ts": "2026-11-28T23:43:32.345037+00:00",
+    "zone": "B3-CLINIC",
+    "badge": "0454",
+    "uid": "s.nguyen",
+    "result": "granted",
+    "reason": "authorized"
+   }
+  },
+  {
+   "check": "door: clinic staff not cleared for the lab -> denied (not_authorized)",
+   "pass": true,
+   "evidence": {
+    "seq": 2,
+    "ts": "2026-11-28T23:43:32.394499+00:00",
+    "zone": "B3-LAB",
+    "badge": "0454",
+    "uid": "s.nguyen",
+    "result": "denied",
+    "reason": "not_authorized"
+   }
+  },
+  {
+   "check": "two-person secure room: first badge waits, same badge again denied, second person opens it",
+   "pass": true,
+   "evidence": [
+    "pending",
+    "two_person_same_badge",
+    "granted"
+   ]
+  },
+  {
+   "check": "contractor badge opens the utilities plant at 10:00 but not at 22:00",
+   "pass": true,
+   "evidence": [
+    "authorized",
+    "outside_hours"
+   ]
+  },
+  {
+   "check": "forced magazine door and held QRA door both become incidents with work orders",
+   "pass": true,
+   "evidence": [
+    "KP door: badge 0453 denied repeatedly",
+    "Door forced open: B3-MAG",
+    "Door held open: B2-QRA"
+   ]
+  },
+  {
+   "check": "one badge denied 3 times in 2 minutes: Wazuh rule 100124 (level 10)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "security officer suspends m.lavoie: the B3 door refuses the badge after its next sync",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "a viewer may not suspend anyone (403)",
+   "pass": true,
+   "evidence": 403
+  },
+  {
+   "check": "campus-ops stopped: 20 badge swipes still decided at the door (all granted)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "all 20 events are queued at the controller",
+   "pass": true,
+   "evidence": 20
+  },
+  {
+   "check": "campus-ops back: the queue drains",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "every queued event arrived exactly once (no loss, no duplicates)",
+   "pass": true,
+   "evidence": {
+    "got": 20,
+    "unique": 20
+   }
+  }
+ ],
+ "metrics": {
+  "door_event_to_incident_s": 1.29,
+  "suspension_to_door_s": 8.61,
+  "outage_queue_drain_s": 0.65,
+  "duration_s": 57.5
+ },
+ "notes": []
+}

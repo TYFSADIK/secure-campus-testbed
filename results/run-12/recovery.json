@@ -1,0 +1,215 @@
+{
+ "scenario": "recovery",
+ "passed": 11,
+ "total": 15,
+ "checks": [
+  {
+   "check": "baseline: every probe healthy before the failures",
+   "pass": false,
+   "evidence": null
+  },
+  {
+   "check": "core-a powered off: core-b takes every gateway (VRRP) and STP reroutes all three buildings",
+   "pass": false,
+   "evidence": null
+  },
+  {
+   "check": "core-b holds the gateway addresses",
+   "pass": true,
+   "evidence": "14"
+  },
+  {
+   "check": "core-a back: it takes the gateways back (preempt)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "sw-b3 uplink to core-a cut: B3 traffic moves to the core-b uplink",
+   "pass": false,
+   "evidence": null
+  },
+  {
+   "check": "with the ruleset flushed a guest can reach a staff workstation (the test sees the breach)",
+   "pass": true,
+   "evidence": "[{\"ip\": \"10.60.20.51\", \"proto\": \"tcp\", \"port\": 22, \"got\": \"allow\"}]"
+  },
+  {
+   "check": "drift check on core-a reports the live firewall differs from the rendered one",
+   "pass": true,
+   "evidence": "DRIFT"
+  },
+  {
+   "check": "Ansible restores the ruleset; the guest is blocked again",
+   "pass": true,
+   "evidence": "[{\"ip\": \"10.60.20.51\", \"proto\": \"tcp\", \"port\": 22, \"got\": \"deny\"}]"
+  },
+  {
+   "check": "drift check is clean again",
+   "pass": true,
+   "evidence": "OK"
+  },
+  {
+   "check": "backup to the B2 store",
+   "pass": true,
+   "evidence": {
+    "backup": "campus_ops-20261129T000504Z.dump"
+   }
+  },
+  {
+   "check": "tables dropped: campus-ops cannot serve work orders",
+   "pass": true,
+   "evidence": 500
+  },
+  {
+   "check": "restored from the newest backup: row counts match the backup",
+   "pass": false,
+   "evidence": {
+    "before": {
+     "work_orders": "66",
+     "access_events": "62",
+     "audit": "210",
+     "incidents": "39"
+    },
+    "after": {
+     "work_orders": "66",
+     "access_events": "62",
+     "audit": "209",
+     "incidents": "39"
+    }
+   }
+  },
+  {
+   "check": "the order written after the backup is gone (that is the recovery point)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "audit chain verifies after the restore",
+   "pass": true,
+   "evidence": {
+    "ok": true,
+    "entries": 209,
+    "head": "7f5feb67f8103dcac1dc8fdc5506c39f137aa4de86a63c016917c86d93ff0634"
+   }
+  },
+  {
+   "check": "RADIUS rejects logged while the SIEM was down arrive after it restarts (agent buffer)",
+   "pass": true,
+   "evidence": null
+  }
+ ],
+ "metrics": {
+  "core_a_loss": {
+   "staff-https": {
+    "longest_outage_s": 37.7,
+    "probes": 484,
+    "availability": 90.29
+   },
+   "clinic-https": {
+    "longest_outage_s": 37.7,
+    "probes": 484,
+    "availability": 90.29
+   },
+   "ops-dns": {
+    "longest_outage_s": 28.9,
+    "probes": 517,
+    "availability": 93.04
+   },
+   "lab-internet": {
+    "longest_outage_s": 28.9,
+    "probes": 516,
+    "availability": 93.02
+   },
+   "door-b3-https": {
+    "longest_outage_s": 124.5,
+    "probes": 156,
+    "availability": 0.0
+   },
+   "vpn-staff-https": {
+    "longest_outage_s": 0.0,
+    "probes": 0,
+    "availability": null
+   }
+  },
+  "core_a_return": {
+   "staff-https": {
+    "longest_outage_s": 9.6,
+    "probes": 525,
+    "availability": 97.71
+   },
+   "clinic-https": {
+    "longest_outage_s": 9.6,
+    "probes": 525,
+    "availability": 97.71
+   },
+   "ops-dns": {
+    "longest_outage_s": 7.2,
+    "probes": 534,
+    "availability": 98.31
+   },
+   "lab-internet": {
+    "longest_outage_s": 99.9,
+    "probes": 158,
+    "availability": 13.92
+   },
+   "door-b3-https": {
+    "longest_outage_s": 110.8,
+    "probes": 139,
+    "availability": 0.0
+   },
+   "vpn-staff-https": {
+    "longest_outage_s": 0.0,
+    "probes": 0,
+    "availability": null
+   }
+  },
+  "b3_uplink_cut": {
+   "clinic-https": {
+    "longest_outage_s": 8.0,
+    "probes": 423,
+    "availability": 97.64
+   },
+   "lab-internet": {
+    "longest_outage_s": 90.3,
+    "probes": 115,
+    "availability": 0.0
+   },
+   "door-b3-https": {
+    "longest_outage_s": 90.0,
+    "probes": 113,
+    "availability": 0.0
+   }
+  },
+  "b3_uplink_restored": {
+   "clinic-https": {
+    "longest_outage_s": 8.0,
+    "probes": 345,
+    "availability": 97.1
+   },
+   "lab-internet": {
+    "longest_outage_s": 73.9,
+    "probes": 94,
+    "availability": 0.0
+   },
+   "door-b3-https": {
+    "longest_outage_s": 74.7,
+    "probes": 94,
+    "availability": 0.0
+   }
+  },
+  "firewall_restore_by_ansible_s": 27.6,
+  "db_restore": {
+   "restore_script_ms": 3898,
+   "rto_s": 4.2,
+   "backup": "campus_ops-20261129T000504Z.dump"
+  },
+  "siem_outage": {
+   "buffered_alerts_delivered": 2,
+   "delivery_after_restart_s": 0.1
+  },
+  "duration_s": 594.0
+ },
+ "notes": [
+  "Switch and door syslog is UDP: events sent while the manager is down are lost. campus-ops still has every door event; the NAC agent keeps its own JSON log on the switch."
+ ]
+}

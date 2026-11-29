@@ -15,6 +15,11 @@ def incidents_since(inc_id: int) -> list[dict]:
     return rows if code == 200 else []
 
 
+def incidents_touched(t0: float) -> list[dict]:
+    """Incidents opened or updated (a repeat of the same alert) since t0."""
+    return [i for i in incidents_since(0) if datetime.fromisoformat(i["last_seen"]).timestamp() >= t0 - 1]
+
+
 def last_incident_id() -> int:
     rows = incidents_since(0)
     return max((i["id"] for i in rows), default=0)
@@ -27,12 +32,19 @@ def quarantined(core: str, ip: str) -> bool:
 
 def q_time(core: str, ip: str) -> float | None:
     _, out = sh(core, f"grep 'quarantined {ip} ' /var/log/campus/quarantine.log | tail -1 | cut -d' ' -f1")
+    out = out if "+" in out else ""
     return datetime.fromisoformat(out).timestamp() if out else None
 
 
 def release(ip: str):
     for c in ("core-a", "core-b"):
-        sh(c, f"nft delete element inet campus quarantine '{{ {ip} }}' 2>/dev/null; true")
+        sh(c, f"kp-release {ip}")
+
+
+def reset(ip: str):
+    """Test setup: no block and no operator-release marker for this address."""
+    for c in ("core-a", "core-b"):
+        sh(c, f"rm -f /var/lib/campus/released/{ip}; nft delete element inet campus quarantine '{{ {ip} }}' 2>/dev/null; true")
 
 
 def swipe(door: str, zone: str, badge: str) -> dict:
@@ -49,7 +61,7 @@ def ids(r: Report):
     # 1) a compromised door controller scans the server VLAN
     door = "door-b1"
     ip = MODEL["endpoints"][door]["ip"]
-    release(ip)
+    reset(ip)
     inc0 = last_incident_id()
     t0 = time.time()
     sh(door, "nmap -Pn -n -T4 --max-retries 0 -p 1-300 10.60.100.10 >/dev/null 2>&1 &")
@@ -65,11 +77,11 @@ def ids(r: Report):
     qa = q_time("core-a", ip)
     if qa:
         r.metric("scan_to_quarantine_s", round(qa - t0, 2))
-    inc, _ = wait(lambda: [i for i in incidents_since(inc0) if i["src_ip"] == ip], 60)
+    inc, _ = wait(lambda: [i for i in incidents_touched(t0) if i["src_ip"] == ip], 60)
     r.check("campus-ops opens an incident naming the asset (KP-B1-DOOR-01) with a P1 work order",
             inc and inc[0]["asset"] == "KP-B1-DOOR-01" and inc[0]["work_order"])
     if inc:
-        r.metric("scan_to_incident_s", round(datetime.fromisoformat(inc[0]["ts"]).timestamp() - t0, 2))
+        r.metric("scan_to_incident_s", round(datetime.fromisoformat(inc[0]["last_seen"]).timestamp() - t0, 2))
     rc, out = sh(door, "curl -s -m 3 -o /dev/null -w '%{http_code}' --cacert /etc/campus/ca.crt https://10.60.100.10/healthz")
     r.check("while quarantined the controller cannot reach campus-ops", out in ("000", ""), out)
     # degraded mode: the door still decides from its cached list and queues events
@@ -87,6 +99,7 @@ def ids(r: Report):
     t0 = time.time()
     inc0 = last_incident_id()
     lab_ip = MODEL["endpoints"]["lab-1"]["ip"]
+    reset(lab_ip)
     sh("lab-1", "python3 -c \"import socket,struct;q=struct.pack('!HHHHHH',7,256,1,0,0,0)+b''.join(bytes([len(p)])+p.encode() for p in 'c2.badactor.test'.split('.'))+b'\\0'+struct.pack('!HH',1,1);s=socket.socket(2,2);s.settimeout(2);s.sendto(q,('10.60.100.1',53));print(s.recv(512)[:2])\"")
     al, t = wait(lambda: [a for a in wazuh_alerts(t0, {"100140"}) if a.get("data", {}).get("src_ip") == lab_ip], 60)
     r.check("lab-1 resolving c2.badactor.test: Suricata 9100004 -> Wazuh 100140", al)
@@ -94,7 +107,7 @@ def ids(r: Report):
         r.metric("dns_c2_to_wazuh_s", round(al[0]["_ts"] - t0, 2))
     v, _ = wait(lambda: quarantined("core-a", lab_ip), 30)
     r.check("lab-1 is quarantined at the core", v)
-    inc, _ = wait(lambda: [i for i in incidents_since(inc0) if i["src_ip"] == lab_ip], 40)
+    inc, _ = wait(lambda: [i for i in incidents_touched(t0) if i["src_ip"] == lab_ip], 40)
     r.check("incident opened for lab-1", inc)
     release(lab_ip)
 
@@ -112,7 +125,7 @@ def ids(r: Report):
             al, ids_seen)
     r.metric("guessing_rules", ids_seen)
     r.check("the guessing port never left quarantine", nac_state()[port_of("rogue")]["vlan"] == 999)
-    inc, _ = wait(lambda: [i for i in incidents_since(inc0) if i["rule_id"] in ("100162", "100103")], 40)
+    inc, _ = wait(lambda: [i for i in incidents_touched(t0) if i["rule_id"] in ("100162", "100103")], 40)
     r.check("password guessing becomes a campus-ops incident", inc)
 
 

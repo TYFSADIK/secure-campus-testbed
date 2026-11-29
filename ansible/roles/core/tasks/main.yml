@@ -52,6 +52,8 @@
   notify: restart suricata
 - name: Quarantine helper (Wazuh active response)
   ansible.builtin.copy: {src: kp-quarantine, dest: /var/ossec/active-response/bin/kp-quarantine, mode: "0750", group: wazuh}
+- name: Operator release command
+  ansible.builtin.copy: {src: kp-release, dest: /usr/local/sbin/kp-release, mode: "0755"}
 - name: Services
   ansible.builtin.template: {src: core.conf.j2, dest: /etc/supervisor/conf.d/core.conf}
   notify: supervisor update

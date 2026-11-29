@@ -435,6 +435,8 @@ def expected_matrix(m: Model) -> list[dict]:
         for tname, ip, proto, port in targets:
             if ep in m.endpoints and m.endpoints[ep]["ip"] == ip:
                 continue
+            if label.startswith("vpn:") and not ip.startswith("10.60."):
+                continue  # split tunnel: a VPN user's internet traffic never enters the campus
             exp = allowed(label, vid, ip, proto, port)
             if exp is None:
                 continue

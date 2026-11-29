@@ -2,6 +2,11 @@
 # whole campus moves together. (OPNsense build: the same addresses as CARP VIPs.)
 global_defs {
   router_id {{ inventory_hostname }}
+  # After a failover the building switches spend 8 s in STP listening/learning, so the
+  # first gratuitous ARPs are lost and clients keep the dead core's MAC for ~30 s.
+  # Repeating them every 2 s while master fixes that (measured in docs/04-testing.md).
+  vrrp_garp_master_refresh 2
+  vrrp_garp_master_refresh_repeat 1
   enable_script_security
   script_user root
 }

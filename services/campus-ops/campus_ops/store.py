@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS incidents (
   id serial PRIMARY KEY, ts timestamptz NOT NULL DEFAULT now(), source text NOT NULL, rule_id text,
   level integer NOT NULL, title text NOT NULL, src_ip text, asset text, zone text, dedupe_key text,
   details jsonb NOT NULL DEFAULT '{}', status text NOT NULL DEFAULT 'open', work_order integer REFERENCES work_orders(id));
+ALTER TABLE incidents ADD COLUMN IF NOT EXISTS last_seen timestamptz NOT NULL DEFAULT now();
 CREATE INDEX IF NOT EXISTS incidents_dedupe ON incidents(dedupe_key, ts DESC);
 CREATE TABLE IF NOT EXISTS audit (
   seq bigserial PRIMARY KEY, ts timestamptz NOT NULL DEFAULT now(), actor text NOT NULL, action text NOT NULL,

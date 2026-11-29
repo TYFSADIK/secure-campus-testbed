@@ -311,16 +311,21 @@ class Agent:
             for mac, _ in entries:
                 owners.setdefault(mac, []).append(port)
         for mac, ports in owners.items():
-            if len(ports) > 1:
-                ports.sort(key=lambda p: self.ports[p]["since"])
-                for newer in ports[1:]:
-                    d = self.ports[newer]
-                    if d["blocked_macs"].get(mac, 0) > now:
-                        continue
-                    d["blocked_macs"][mac] = now + 300
-                    self.event("duplicate_mac", port=newer, other_port=ports[0], mac=mac)
-                    if d["mode"] != "static":
-                        self.set_vlan(newer, QUARANTINE, None, mac, None, reason="duplicate MAC")
+            if len(ports) < 2:
+                continue
+            # the legitimate port is the one this MAC is already authorised on
+            legit = [p for p in ports if self.ports[p]["mac"] == mac and self.ports[p]["vlan"] != QUARANTINE]
+            keep = legit[0] if legit else min(ports, key=lambda p: self.ports[p]["since"])
+            for other in ports:
+                if other == keep:
+                    continue
+                d = self.ports[other]
+                if d["blocked_macs"].get(mac, 0) > now:
+                    continue
+                d["blocked_macs"][mac] = now + 300
+                self.event("duplicate_mac", port=other, other_port=keep, mac=mac)
+                if d["mode"] != "static" and d["vlan"] != QUARANTINE:
+                    self.set_vlan(other, QUARANTINE, None, mac, None, reason="duplicate MAC")
         for port, d in self.ports.items():
             if d["mode"] == "static":
                 continue

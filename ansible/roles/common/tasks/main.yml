@@ -5,3 +5,5 @@
   ansible.builtin.copy: {src: "{{ repo_dir }}/services/devices/listener.py", dest: /opt/campus/listener.py, mode: "0755"}
 - name: Probe tool (rehearsal tests)
   ansible.builtin.copy: {src: "{{ repo_dir }}/services/devices/probe.py", dest: /opt/campus/probe.py, mode: "0755"}
+- name: Campus CA (TLS to campus-ops)
+  ansible.builtin.copy: {src: "{{ repo_dir }}/.secrets/pki/ca.crt", dest: /etc/campus/ca.crt, mode: "0644"}

@@ -1,0 +1,43 @@
+{
+ "scenario": "vpn",
+ "passed": 6,
+ "total": 6,
+ "checks": [
+  {
+   "check": "vpn-staff: WireGuard handshake with the core in the last 3 minutes",
+   "pass": true,
+   "evidence": 94
+  },
+  {
+   "check": "vpn-contractor: WireGuard handshake with the core in the last 3 minutes",
+   "pass": true,
+   "evidence": 92
+  },
+  {
+   "check": "vpn-admin: WireGuard handshake with the core in the last 3 minutes",
+   "pass": true,
+   "evidence": 94
+  },
+  {
+   "check": "bms-contractor over VPN: Modbus read and setpoint write to the B1 air handler work",
+   "pass": true,
+   "evidence": "00010000000501030200d7\n0002000000060106000000e6"
+  },
+  {
+   "check": "the Modbus write is still seen: Suricata 9100006 -> Wazuh 100141 (level 8)",
+   "pass": true,
+   "evidence": null
+  },
+  {
+   "check": "bms-contractor cannot reach staff workstations or campus-ops",
+   "pass": true,
+   "evidence": "[{\"ip\": \"10.60.20.51\", \"proto\": \"tcp\", \"port\": 22, \"got\": \"deny\"}, {\"ip\": \"10.60.100.10\", \"proto\": \"tcp\", \"port\": 443, \"got\": \"deny\"}]"
+  }
+ ],
+ "metrics": {
+  "core-a_active_vpn_peers": 3,
+  "core-b_active_vpn_peers": 0,
+  "duration_s": 3.0
+ },
+ "notes": []
+}

@@ -21,23 +21,32 @@ CORE_LINKS = "b1 b2 b3 peer wan"
 
 def start_watchers():
     for name, (node, kind, target) in WATCHERS.items():
-        sh(node, f"pkill -f 'probe.py watch {name} ' ; rm -f /var/log/campus/watch-{name}.log; "
-                 f"setsid nohup python3 /opt/campus/probe.py watch {name} {kind} {target} >/dev/null 2>&1 &")
+        sh(node, f"pkill -f '[p]robe.py watch {name} '; rm -f /var/log/campus/watch-{name}.log")
+        subprocess.run(["docker", "exec", "-d", f"kp-{node}", "python3", "/opt/campus/probe.py", "watch", name, kind,
+                        target], check=True)
     time.sleep(3)
 
 
 def stop_watchers():
     for name, (node, _, _) in WATCHERS.items():
-        sh(node, f"pkill -f 'probe.py watch {name} '")
+        sh(node, f"pkill -f '[p]robe.py watch {name} '")
+
+
+def probe_rows(node: str, name: str) -> list[tuple[float, str]]:
+    _, out = sh(node, f"cat /var/log/campus/watch-{name}.log 2>/dev/null")
+    rows = []
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1] in ("ok", "fail"):
+            rows.append((float(parts[0]), parts[1]))
+    return rows
 
 
 def outages(t0: float, t1: float) -> dict:
     """Longest run of failed probes per watcher between t0 and t1, in seconds."""
     res = {}
     for name, (node, _, _) in WATCHERS.items():
-        _, out = sh(node, f"cat /var/log/campus/watch-{name}.log")
-        rows = [(float(a), b) for a, b in (l.split() for l in out.splitlines() if l.strip())]
-        rows = [x for x in rows if t0 <= x[0] <= t1]
+        rows = [x for x in probe_rows(node, name) if t0 <= x[0] <= t1]
         longest, start, fails = 0.0, None, 0
         for ts, st in rows:
             if st == "fail":
@@ -58,13 +67,15 @@ def all_ok(names=None) -> bool:
     for name, (node, _, _) in WATCHERS.items():
         if names and name not in names:
             continue
-        _, out = sh(node, f"tail -5 /var/log/campus/watch-{name}.log")
-        if not out or any("fail" in l for l in out.splitlines()):
+        rows = probe_rows(node, name)[-5:]
+        if len(rows) < 5 or any(st == "fail" for _, st in rows) or time.time() - rows[-1][0] > 3:
             return False
     return True
 
 
 def recovery(r: Report):
+    for c in ("core-a", "core-b"):   # start clean: earlier scenarios quarantine some of the probers
+        sh(c, "nft flush set inet campus quarantine; rm -rf /var/lib/campus/released")
     start_watchers()
     v, _ = wait(lambda: all_ok(), 60)
     r.check("baseline: every probe healthy before the failures", v)
@@ -137,7 +148,9 @@ def recovery(r: Report):
     v, t = wait(lambda: api("GET", "/api/work-orders", "a.moreau")[0] == 200, 60)
     rto = time.time() - t5
     after = {t: q(f"SELECT count(*) FROM {t}") for t in before}
-    r.check("restored from the newest backup: row counts match the backup", before == {k: after[k] for k in before},
+    # the backup's own audit entry (with the dump's SHA-256) is written after the dump
+    expect = {**before, "audit": str(int(before["audit"]) - 1)}
+    r.check("restored from the newest backup: row counts match the backup", after == expect,
             {"before": before, "after": after})
     _, rows = api("GET", "/api/work-orders", "a.moreau")
     r.check("the order written after the backup is gone (that is the recovery point)",
